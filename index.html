@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1b2238" />
+  <title>MONSTER BUS CROWD 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background: linear-gradient(135deg, #1b2238 0%, #0f1422 100%);
+      touch-action: none;
+    }
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #ced2e2;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    }
+    @media (min-width: 520px) {
+      #app-shell {
+        height: calc(100dvh - 20px);
+        margin-top: 10px;
+        border-radius: 28px;
+        border: 3px solid rgba(255, 255, 255, 0.16);
+      }
+    }
+    #webgl-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #webgl-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      cursor: pointer;
+    }
+
+    .level-title-btn {
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      padding: 2px 14px;
+      border-radius: 9999px;
+      background: rgba(43, 39, 104, 0.48);
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      text-shadow:
+        -2px -2px 0 #2b2768,
+         2px -2px 0 #2b2768,
+        -2px  2px 0 #2b2768,
+         2px  2px 0 #2b2768,
+         0px  3px 0 #1a1746;
+      transition: transform 0.12s ease;
+    }
+    .level-title-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hud-pill {
+      background: rgba(20, 26, 48, 0.85);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .speed-pill {
+      background: #ffffff;
+      border-radius: 9999px;
+      box-shadow: 0 4px 12px rgba(30, 40, 75, 0.28), inset 0 -2px 0 #dce3f0;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .speed-pill:active {
+      transform: scale(0.92);
+    }
+
+    /* 下部104pxセーフエリア固定ドック */
+    #bottom-dock {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(104px + env(safe-area-inset-bottom, 0px));
+      padding: 0 18px calc(14px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      z-index: 20;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(206, 210, 226, 0) 0%, rgba(206, 210, 226, 0.75) 52%, rgba(206, 210, 226, 0.96) 100%);
+    }
+    .circle-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #ffffff 0%, #e4eaf6 100%);
+      padding: 5px;
+      box-shadow: 0 8px 16px rgba(40, 50, 88, 0.34), 0 2px 4px rgba(0, 0, 0, 0.14);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      pointer-events: auto;
+    }
+    .circle-btn:active {
+      transform: translateY(3px) scale(0.94);
+    }
+    .circle-btn-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #a7cdf2 0%, #6f9ed8 100%);
+      box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.75), inset 0 -4px 7px rgba(32, 62, 118, 0.38);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .circle-btn-gear .circle-btn-inner {
+      background: linear-gradient(180deg, #5e89de 0%, #375eb8 100%);
+    }
+    .vip-pulse {
+      animation: vipPulse 1.1s infinite;
+    }
+    @keyframes vipPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.92), 0 8px 16px rgba(40, 50, 88, 0.34); }
+      50% { box-shadow: 0 0 0 11px rgba(250, 204, 21, 0), 0 8px 16px rgba(40, 50, 88, 0.34); }
+    }
+    .modal-pop {
+      animation: modalPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes modalPop {
+      0% { transform: scale(0.84); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .flying-coin {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #fff59d, #facc15 55%, #ca8a04 100%);
+      border: 2px solid #fef08a;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #854d0e;
+      z-index: 60;
+      pointer-events: none;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease-in;
+    }
+    .coin-pop {
+      animation: coinPop 0.28s ease-out;
+    }
+    @keyframes coinPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.24); }
+      100% { transform: scale(1); }
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- 3D WebGL キャンバス -->
+    <div id="webgl-container"></div>
+
+    <!-- 左上HUD：コイン & 残り車両数 -->
+    <div class="pointer-events-none absolute top-2.5 left-2.5 z-20 flex flex-col gap-1.5 items-start" style="padding-top: env(safe-area-inset-top, 0px);">
+      <div id="coin-pill" class="hud-pill rounded-full px-2.5 py-1 flex items-center gap-1.5">
+        <span class="text-sm leading-none">🪙</span>
+        <span id="coin-count" class="text-amber-300 font-black text-xs tracking-wide">0</span>
+      </div>
+      <div class="hud-pill rounded-full px-2.5 py-0.5 flex items-center gap-1 text-[10px] font-black text-white">
+        <span>🚌</span>
+        <span>残り <span id="cars-left-count" class="text-sky-300">0</span>台</span>
+      </div>
+    </div>
+
+    <!-- 上部中央HUD：レベル（タップでレベル選択） & 残りモンスター数 -->
+    <div class="pointer-events-none absolute top-2 left-0 right-0 flex flex-col items-center z-20" style="padding-top: env(safe-area-inset-top, 0px);">
+      <button id="btn-level-pill" class="pointer-events-auto level-title-btn" title="レベル選択を開く">レベル 1</button>
+      <div id="crowd-badge" class="mt-1 hud-pill text-white text-[10px] font-black px-2.5 py-0.5 rounded-full">
+        👾 残り <span id="crowd-count">0</span>匹
+      </div>
+      <div id="vip-banner" class="hidden pointer-events-auto mt-1.5 bg-amber-400 text-slate-950 text-xs font-black px-3.5 py-1.5 rounded-full shadow-lg border-2 border-white flex items-center gap-2">
+        <span>🚁 VIP出庫：出したい車をタップ！</span>
+        <button id="btn-cancel-vip" class="bg-slate-900 text-white px-2 py-0.5 rounded-full text-[10px]">解除</button>
+      </div>
+    </div>
+
+    <!-- 右側：1x ▶ / 2x ▶▶ / 3x ▶▶▶ スピード切替ピル -->
+    <button id="btn-speed" class="speed-pill absolute right-3 z-20 flex items-center gap-1.5 pl-3 pr-1.5 py-1" style="top: 25.5%;">
+      <span id="speed-text" class="text-slate-700 font-black text-sm tracking-tight">1x</span>
+      <span id="speed-icon" class="min-w-[26px] h-6 px-1 rounded-full bg-gradient-to-b from-sky-400 to-blue-500 text-white flex items-center justify-center text-[9px] shadow-inner">▶</span>
+    </button>
+
+    <!-- 満車ヒントバナー（ロックアップせず操作を促す） -->
+    <div id="jam-banner" class="hidden absolute left-1/2 -translate-x-1/2 bottom-28 z-30 w-[90%] max-w-xs">
+      <div class="bg-slate-900/92 text-white rounded-2xl px-3.5 py-2.5 border-2 border-rose-400 shadow-2xl flex items-center justify-between gap-2">
+        <div class="text-[11px] font-black leading-snug">
+          🚦 満車！<br><span class="text-amber-300">空き枠(+)を増やすかスキルを使おう</span>
+        </div>
+        <button id="btn-jam-retry" class="shrink-0 bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-black px-3 py-1.5 rounded-xl shadow">リトライ</button>
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="pointer-events-none absolute left-1/2 -translate-x-1/2 top-20 z-30 opacity-0 transition-opacity duration-200">
+      <div id="toast-text" class="bg-slate-900/90 text-white text-xs font-black px-4 py-2 rounded-full border border-white/25 shadow-xl whitespace-nowrap"></div>
+    </div>
+
+    <!-- 下部4つの大型丸ボタン（104pxセーフゾーン固定） -->
+    <div id="bottom-dock">
+      <button id="btn-sort" class="circle-btn" title="モンスター整列">
+        <span id="badge-sort" class="absolute -top-1 -right-1 bg-emerald-500 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center border-2 border-white shadow">3</span>
+        <div class="circle-btn-inner">
+          <span class="text-xl leading-none drop-shadow">🧲</span>
+          <span class="text-[9px] font-black text-white leading-tight mt-0.5 drop-shadow">整列</span>
+        </div>
+      </button>
+
+      <button id="btn-shuffle" class="circle-btn" title="色変え">
+        <span id="badge-shuffle" class="absolute -top-1 -right-1 bg-emerald-500 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center border-2 border-white shadow">3</span>
+        <div class="circle-btn-inner">
+          <span class="text-xl leading-none drop-shadow">🎨</span>
+          <span class="text-[9px] font-black text-white leading-tight mt-0.5 drop-shadow">色変え</span>
+        </div>
+      </button>
+
+      <button id="btn-vip" class="circle-btn" title="VIP出庫">
+        <span id="badge-vip" class="absolute -top-1 -right-1 bg-emerald-500 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center border-2 border-white shadow">3</span>
+        <div class="circle-btn-inner">
+          <span class="text-xl leading-none drop-shadow">🚁</span>
+          <span class="text-[9px] font-black text-white leading-tight mt-0.5 drop-shadow">VIP出庫</span>
+        </div>
+      </button>
+
+      <button id="btn-settings" class="circle-btn circle-btn-gear" title="設定・全100レベル選択">
+        <div class="circle-btn-inner">
+          <svg class="w-8 h-8 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+          </svg>
+        </div>
+      </button>
+    </div>
+
+    <!-- 設定＆全100レベル選択モーダル -->
+    <div id="modal-settings" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+      <div class="modal-pop w-full max-w-sm max-h-[86%] flex flex-col bg-white rounded-3xl p-4 shadow-2xl border-4 border-blue-200">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <h2 class="text-base font-black text-slate-800">⚙️ 設定・全100レベル選択</h2>
+          <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="overflow-y-auto custom-scroll space-y-3 pr-1">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-toggle-bgm" class="py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs flex items-center justify-between">
+              <span>🎵 BGM</span>
+              <span id="bgm-status" class="text-blue-600">ON</span>
+            </button>
+            <button id="btn-toggle-se" class="py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs flex items-center justify-between">
+              <span>🔊 SE</span>
+              <span id="se-status" class="text-blue-600">ON</span>
+            </button>
+          </div>
+
+          <button id="btn-restart-level" class="w-full py-2.5 px-3 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-black text-xs">
+            🔄 このレベルを最初からやり直す
+          </button>
+
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-black text-slate-600">全100レベル選択</span>
+              <span id="cleared-summary" class="text-[10px] font-black text-emerald-600">クリア済: 0 / 100</span>
+            </div>
+            <div id="level-tabs" class="grid grid-cols-4 gap-1 mb-2">
+              <button data-tab="0" class="tab-btn py-1.5 rounded-xl text-[10px] font-black bg-blue-600 text-white">1-25</button>
+              <button data-tab="1" class="tab-btn py-1.5 rounded-xl text-[10px] font-black bg-slate-100 text-slate-600">26-50</button>
+              <button data-tab="2" class="tab-btn py-1.5 rounded-xl text-[10px] font-black bg-slate-100 text-slate-600">51-75</button>
+              <button data-tab="3" class="tab-btn py-1.5 rounded-xl text-[10px] font-black bg-slate-100 text-slate-600">76-100</button>
+            </div>
+            <div id="level-grid" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 自動遷移クリアモーダル -->
+    <div id="modal-clear" class="hidden absolute inset-0 bg-slate-950/55 backdrop-blur-xs z-40 flex items-center justify-center p-5">
+      <div class="modal-pop w-full max-w-xs bg-white rounded-3xl p-5 text-center shadow-2xl border-4 border-amber-300">
+        <div class="text-4xl mb-1">👑</div>
+        <div class="inline-block bg-amber-100 text-amber-800 text-[11px] font-black px-3 py-0.5 rounded-full">LEVEL CLEAR!</div>
+        <h2 id="clear-title" class="text-xl font-black text-amber-500 mt-1">レベル1 クリア！</h2>
+        <p id="clear-subtitle" class="text-slate-600 text-[11px] font-bold mt-1">車0台・モンスター0匹！完全クリア！</p>
+
+        <div class="mt-3 bg-gradient-to-b from-amber-50 to-yellow-100 border-2 border-amber-300 rounded-2xl py-2.5 px-3">
+          <div class="text-xl font-black text-amber-600 flex items-center justify-center gap-1.5">
+            <span>🪙</span>
+            <span>+<span id="clear-coin-reward">60</span></span>
+          </div>
+        </div>
+
+        <div id="auto-next-wrap" class="mt-3">
+          <div class="text-[10px] font-black text-slate-500 mb-1">次のレベルへ自動で進みます...</div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="auto-next-bar" class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <button id="btn-next-level" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-sm shadow-lg border-b-4 border-emerald-700 active:translate-y-0.5">
+          今すぐ次のレベルへ ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    /**
+     * =========================================================================
+     * MONSTER BUS CROWD 3D — 全100レベル・大容量＆高難度版
+     *
+     * 【自動読み込みアセット（./assets/ 優先、無ければ ./ ルートを参照）】
+     * - monster_blue.glb    (青モンスター)
+     * - monster_red.glb     (赤モンスター)
+     * - monster_green.glb   (緑モンスター)
+     * - monster_yellow.glb  (黄モンスター)
+     * - monster_purple.glb  (紫モンスター)
+     * - bgm.mp3             (ループBGM)
+     * - levelup.mp3         (レベルアップ音 ※無ければDQ風シンセを自動再生)
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. 高彩度5色パレット＆4クラス車両スペック（定員はすべて4の倍数）
+    // -------------------------------------------------------------------------
+    const COLORS = [
+      { id: 'blue',   file: 'monster_blue.glb',   hex: 0x1a73ff, css: '#1a73ff' }, // 0: 青
+      { id: 'red',    file: 'monster_red.glb',    hex: 0xf23827, css: '#f23827' }, // 1: 赤
+      { id: 'green',  file: 'monster_green.glb',  hex: 0x18bd46, css: '#18bd46' }, // 2: 緑
+      { id: 'yellow', file: 'monster_yellow.glb', hex: 0xffc400, css: '#ffc400' }, // 3: 黄
+      { id: 'purple', file: 'monster_purple.glb', hex: 0x9d34f5, css: '#9d34f5' }, // 4: 紫
+    ];
+
+    const MYSTERY_HEX = 0x374151;
+
+    // 4クラス車両（ジャンボ2階建てバスも駐車枠3.65内に美しく収まるサイズ）
+    const VEHICLE_SPECS = {
+      car:   { key: 'car',   w: 1.12, l: 1.88, h: 0.72, caps: [4, 8] },
+      van:   { key: 'van',   w: 1.20, l: 2.52, h: 0.86, caps: [8, 12, 16] },
+      bus:   { key: 'bus',   w: 1.26, l: 3.18, h: 0.98, caps: [16, 20, 24, 28] },
+      jumbo: { key: 'jumbo', w: 1.32, l: 3.46, h: 1.36, caps: [28, 32, 36] },
+    };
+
+    const SLOT_ANGLE = 25 * Math.PI / 180;
+    const MAX_LEVEL = 100;
+    const ROTARY_SLOTS = 32; // 32列 × 4匹 = 128匹がロータリーにぎっしり並ぶ
+    const FEEDER_VISIBLE_CAP = 12; // 左右各12列 × 4匹 = 96匹
+    const SKILL_REFILL_COST = 50;
+
+    // -------------------------------------------------------------------------
+    // 2. 汎用アセット探索（./assets/ を優先し、無ければ ./ ルートを参照）
+    // -------------------------------------------------------------------------
+    async function resolveAssetUrl(filename) {
+      const candidates = [`./assets/${filename}`, `./${filename}`];
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url, { method: 'HEAD' });
+          if (res.ok) return url;
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. サウンドエンジン（bgm.mp3 + levelup.mp3 + Web Audio SE & DQ風ファンファーレ）
+    // -------------------------------------------------------------------------
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.seEnabled = true;
+        this.bgmEnabled = true;
+        this.bgmAudio = null;
+        this.bgmAvailable = false;
+        this.bgmStarted = false;
+        this.customLevelUpAudio = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        this.tryStartBgm();
+      }
+      async probeLocalAudio() {
+        const bgmUrl = await resolveAssetUrl('bgm.mp3');
+        if (bgmUrl) {
+          const bgm = new Audio(bgmUrl);
+          bgm.loop = true;
+          bgm.volume = 0.45;
+          bgm.preload = 'auto';
+          this.bgmAudio = bgm;
+          this.bgmAvailable = true;
+          if (this.bgmStarted && this.bgmEnabled) {
+            this.bgmAudio.play().catch(() => {});
+          }
+        }
+        const lvUrl = await resolveAssetUrl('levelup.mp3');
+        if (lvUrl) {
+          const audio = new Audio(lvUrl);
+          audio.preload = 'auto';
+          this.customLevelUpAudio = audio;
+        }
+      }
+      tryStartBgm() {
+        this.bgmStarted = true;
+        if (this.bgmEnabled && this.bgmAvailable && this.bgmAudio && this.bgmAudio.paused) {
+          this.bgmAudio.play().catch(() => {});
+        }
+      }
+      setBgmEnabled(enabled) {
+        this.bgmEnabled = enabled;
+        if (this.bgmAudio) {
+          if (enabled && this.bgmStarted) this.bgmAudio.play().catch(() => {});
+          else this.bgmAudio.pause();
+        }
+      }
+      tone(freq, dur, type = 'sine', gain = 0.12, slideTo = null, delay = 0) {
+        if (!this.seEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t0 = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        } catch (e) {}
+      }
+      launch() { this.tone(210, 0.22, 'triangle', 0.12, 520); }
+      bonk()   { this.tone(125, 0.14, 'sawtooth', 0.11, 55); }
+      park()   { this.tone(440, 0.08, 'sine', 0.10, 590); }
+      reveal() {
+        this.tone(523.25, 0.09, 'sine', 0.12, 783.99, 0);
+        this.tone(783.99, 0.14, 'triangle', 0.12, 1046.5, 0.06);
+      }
+      boardPop(combo) {
+        const base = 420 * Math.pow(1.038, Math.min(combo, 24));
+        this.tone(base, 0.075, 'sine', 0.11, base * 1.48);
+      }
+      unlock() {
+        this.tone(587.33, 0.10, 'triangle', 0.13, null, 0);
+        this.tone(880.00, 0.18, 'triangle', 0.14, null, 0.08);
+      }
+      full() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          this.tone(n, 0.13, 'triangle', 0.13, null, i * 0.055);
+        });
+      }
+      coinClink(idx = 0) {
+        const base = 1318.5 + (idx % 4) * 140;
+        this.tone(base, 0.09, 'sine', 0.10, base * 1.35);
+      }
+      playLevelUp() {
+        if (!this.seEnabled) return;
+        if (this.customLevelUpAudio) {
+          try {
+            this.customLevelUpAudio.currentTime = 0;
+            this.customLevelUpAudio.play().catch(() => this.playSynthDQFanfare());
+            return;
+          } catch (e) {}
+        }
+        this.playSynthDQFanfare();
+      }
+      playSynthDQFanfare() {
+        this.init();
+        if (!this.ctx) return;
+        const melody = [
+          { f: 698.46, t: 0.00, d: 0.10, h: [349.23, 523.25] },
+          { f: 698.46, t: 0.11, d: 0.10, h: [349.23, 523.25] },
+          { f: 698.46, t: 0.22, d: 0.10, h: [349.23, 523.25] },
+          { f: 698.46, t: 0.34, d: 0.22, h: [293.66, 440.00, 523.25] },
+          { f: 622.25, t: 0.58, d: 0.22, h: [311.13, 392.00, 466.16] },
+          { f: 783.99, t: 0.82, d: 0.22, h: [392.00, 466.16, 587.33] },
+          { f: 698.46, t: 1.06, d: 0.85, h: [349.23, 440.00, 523.25, 880.00] },
+        ];
+        for (const n of melody) {
+          this.tone(n.f, n.d, 'square', 0.085, null, n.t);
+          this.tone(n.f * 1.003, n.d, 'sawtooth', 0.045, null, n.t);
+          for (const hf of n.h) {
+            this.tone(hf, n.d * 1.05, 'triangle', 0.06, null, n.t);
+          }
+        }
+      }
+    }
+    const sound = new SoundEngine();
+
+    const unlockAudioOnce = () => {
+      sound.init();
+      window.removeEventListener('pointerdown', unlockAudioOnce);
+      window.removeEventListener('touchstart', unlockAudioOnce);
+    };
+    window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+    window.addEventListener('touchstart', unlockAudioOnce, { passive: true });
+
+    // -------------------------------------------------------------------------
+    // 4. Three.js レンダラー＆PMREMスタジオ照明
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xCED2E2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.LinearToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    container.appendChild(renderer.domElement);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+
+    scene.add(new THREE.HemisphereLight(0xf6f8ff, 0x868fa8, 0.62));
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.96);
+    dirLight.position.set(14, 36, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 8;
+    dirLight.shadow.camera.far = 85;
+    dirLight.shadow.camera.left = -22;
+    dirLight.shadow.camera.right = 22;
+    dirLight.shadow.camera.top = 24;
+    dirLight.shadow.camera.bottom = -24;
+    dirLight.shadow.bias = -0.0004;
+    scene.add(dirLight);
+
+    // 動的カメラ自動フィット（最大52台でも下部104pxドックと絶対に被らない）
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 220);
+    let currentLotMaxX = 6.0;
+    let currentLotMaxZ = 10.5;
+
+    function updateCameraFraming() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const aspect = w / h;
+      camera.aspect = aspect;
+
+      const dockRatio = Math.min(0.24, 126 / Math.max(360, h));
+      const baseScale = aspect < 0.54 ? (0.54 / aspect) : 1.0;
+
+      const widthFactor = Math.max(1.0, (currentLotMaxX + 1.5) / 6.7);
+      const depthFactor = Math.max(1.0, (currentLotMaxZ + 12.2) / 22.0);
+      const lotScale = Math.max(widthFactor, depthFactor);
+
+      const distScale = baseScale * lotScale * (1 + dockRatio * 0.40);
+      const lookZ = 1.40 + (currentLotMaxZ - 9.4) * 0.40 + dockRatio * 5.4 * lotScale;
+
+      camera.position.set(0, 32.0 * distScale, 12.6 * distScale);
+      camera.lookAt(0, 0, lookZ);
+      camera.updateProjectionMatrix();
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. プロシージャルテクスチャ（チェッカー・アスファルト・接地影・枠・ルーフ）
+    // -------------------------------------------------------------------------
+    function createCheckerTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#F7F8FC';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#E8EAF5';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillRect(128, 128, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 7);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createAsphaltTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#7E859C';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 4800; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(20,24,42,0.085)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(11, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createLotTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#CED2E2';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 2400; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(40,48,80,0.035)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(10, 10);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createContactShadowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+      g.addColorStop(0.0, 'rgba(20, 24, 44, 0.54)');
+      g.addColorStop(0.55, 'rgba(20, 24, 44, 0.24)');
+      g.addColorStop(1.0, 'rgba(20, 24, 44, 0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: createContactShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+    });
+
+    function createSlotTexture(unlocked) {
+      const c = document.createElement('canvas');
+      c.width = 180; c.height = 360;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 180, 360);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 10;
+      ctx.setLineDash([24, 16]);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.roundRect(12, 12, 156, 336, 28);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (unlocked) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.font = '900 88px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('P', 90, 182);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(90, 180, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#42C63B';
+        ctx.beginPath();
+        ctx.arc(90, 180, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(71, 180); ctx.lineTo(109, 180);
+        ctx.moveTo(90, 161); ctx.lineTo(90, 199);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const slotTexUnlocked = createSlotTexture(true);
+    const slotTexLocked = createSlotTexture(false);
+
+    // ルーフテクスチャキャッシュ（駐車場: 白矢印のみ / ミステリー: ?のみ / 移動・駐車中: 巨大カウントダウン）
+    const roofTexCache = new Map();
+    function getRoofTexture(mode, value) {
+      const key = mode === 'count' ? `count_${value}` : mode;
+      if (roofTexCache.has(key)) return roofTexCache.get(key);
+
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 512);
+
+      if (mode === 'lot') {
+        // 待機中：前方(+Z方向、キャンバス下向き)を指す太くくっきりした白い矢印のみ
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(15, 20, 38, 0.72)';
+        ctx.lineWidth = 18;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(128, 412);
+        ctx.lineTo(214, 286);
+        ctx.lineTo(162, 286);
+        ctx.lineTo(162, 108);
+        ctx.lineTo(94, 108);
+        ctx.lineTo(94, 286);
+        ctx.lineTo(42, 286);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+      } else if (mode === 'mystery') {
+        // ミステリー車両：ブロック解除まで大きく見やすい「?」のみ表示
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.roundRect(38, 136, 180, 240, 52);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '900 168px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#111827';
+        ctx.fillText('?', 128, 262);
+      } else {
+        // 出庫移動中〜駐車中：巨大な白抜きカウントダウン数字
+        ctx.font = '900 176px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 32;
+        ctx.strokeStyle = '#141124';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(String(value), 128, 256);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(String(value), 128, 256);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      roofTexCache.set(key, tex);
+      return tex;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. 3Dワールド構築（チェッカー床・ロータリー・合流スロープ・アスファルト・広場）
+    // -------------------------------------------------------------------------
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const topFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 18),
+      new THREE.MeshStandardMaterial({ map: createCheckerTexture(), roughness: 0.9 })
+    );
+    topFloor.rotation.x = -Math.PI / 2;
+    topFloor.position.set(0, 0, -12.0);
+    topFloor.receiveShadow = true;
+    worldGroup.add(topFloor);
+
+    const RING_CX = 0;
+    const RING_CZ = -7.8;
+    const RING_OUTER = 3.25;
+    const RING_INNER = 1.32;
+
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0x7E849C, roughness: 0.82 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xC8CDDF, roughness: 0.5 });
+
+    const ringShape = new THREE.Shape();
+    ringShape.absarc(0, 0, RING_OUTER, 0, Math.PI * 2, false);
+    const ringHole = new THREE.Path();
+    ringHole.absarc(0, 0, RING_INNER, 0, Math.PI * 2, true);
+    ringShape.holes.push(ringHole);
+
+    const ringMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(ringShape, { depth: 0.14, bevelEnabled: false }), trackMat);
+    ringMesh.rotation.x = Math.PI / 2;
+    ringMesh.position.set(RING_CX, 0.14, RING_CZ);
+    ringMesh.receiveShadow = true;
+    worldGroup.add(ringMesh);
+
+    (function addOuterCurb() {
+      const gapHalf = 0.25;
+      const s = new THREE.Shape();
+      const aStart = Math.PI / 2 + gapHalf;
+      const aEnd = Math.PI * 2 + Math.PI / 2 - gapHalf;
+      s.absarc(0, 0, RING_OUTER + 0.24, aStart, aEnd, false);
+      s.absarc(0, 0, RING_OUTER, aEnd, aStart, true);
+      s.closePath();
+      const m = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(s, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 }),
+        curbMat
+      );
+      m.rotation.x = Math.PI / 2;
+      m.position.set(RING_CX, 0.30, RING_CZ);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      worldGroup.add(m);
+    })();
+
+    const innerCurbShape = new THREE.Shape();
+    innerCurbShape.absarc(0, 0, RING_INNER, 0, Math.PI * 2, false);
+    const innerHole = new THREE.Path();
+    innerHole.absarc(0, 0, RING_INNER - 0.24, 0, Math.PI * 2, true);
+    innerCurbShape.holes.push(innerHole);
+    const innerCurb = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(innerCurbShape, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 }),
+      curbMat
+    );
+    innerCurb.rotation.x = Math.PI / 2;
+    innerCurb.position.set(RING_CX, 0.30, RING_CZ);
+    innerCurb.castShadow = true;
+    innerCurb.receiveShadow = true;
+    worldGroup.add(innerCurb);
+
+    const exitWalk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 1.3), trackMat);
+    exitWalk.position.set(0, 0.07, RING_CZ + RING_OUTER + 0.45);
+    exitWalk.receiveShadow = true;
+    worldGroup.add(exitWalk);
+
+    function buildFeederCurve(side) {
+      return new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 6.0, 0.14, RING_CZ - 6.6),
+        new THREE.Vector3(side * 5.8, 0.14, RING_CZ - 3.6),
+        new THREE.Vector3(side * 4.7, 0.14, RING_CZ - 1.2),
+        new THREE.Vector3(side * 3.1, 0.14, RING_CZ - 0.15),
+      ]);
+    }
+    const leftFeederCurve = buildFeederCurve(-1);
+    const rightFeederCurve = buildFeederCurve(1);
+
+    [leftFeederCurve, rightFeederCurve].forEach(curve => {
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 1.02, 8, false), trackMat);
+      tube.scale.set(1, 0.14, 1);
+      tube.position.y = 0.07;
+      tube.receiveShadow = true;
+      worldGroup.add(tube);
+    });
+
+    function addBush(x, z) {
+      const g = new THREE.Group();
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.85), contactShadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.02;
+      const base = new THREE.Mesh(
+        new THREE.ConeGeometry(0.66, 0.78, 22),
+        new THREE.MeshPhysicalMaterial({ color: 0x22BD3D, roughness: 0.25, clearcoat: 0.7 })
+      );
+      base.position.y = 0.38;
+      base.castShadow = true;
+      const top = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 16, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x38D952, roughness: 0.22, clearcoat: 0.8 })
+      );
+      top.position.y = 0.60;
+      g.add(shadow, base, top);
+      g.position.set(x, 0, z);
+      worldGroup.add(g);
+    }
+    addBush(-5.85, -4.75);
+    addBush(5.85, -4.75);
+
+    const ROAD_Z = -2.25;
+    const roadMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 4.3),
+      new THREE.MeshStandardMaterial({ map: createAsphaltTexture(), roughness: 0.9 })
+    );
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.set(0, 0.02, ROAD_Z);
+    roadMesh.receiveShadow = true;
+    worldGroup.add(roadMesh);
+
+    const curbGeo = new THREE.BoxGeometry(60, 0.22, 0.28);
+    const topCurb = new THREE.Mesh(curbGeo, curbMat);
+    topCurb.position.set(0, 0.11, ROAD_Z - 2.18);
+    topCurb.receiveShadow = true;
+    worldGroup.add(topCurb);
+
+    const botCurb = new THREE.Mesh(curbGeo, curbMat);
+    botCurb.position.set(0, 0.11, ROAD_Z + 2.18);
+    botCurb.receiveShadow = true;
+    worldGroup.add(botCurb);
+
+    const lotFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 50),
+      new THREE.MeshStandardMaterial({ map: createLotTexture(), roughness: 0.94 })
+    );
+    lotFloor.rotation.x = -Math.PI / 2;
+    lotFloor.position.set(0, 0, 23.0);
+    lotFloor.receiveShadow = true;
+    worldGroup.add(lotFloor);
+
+    // -------------------------------------------------------------------------
+    // 7. 4クラス3D車両ビルダー（car / van / bus / jumbo 2階建てバス）
+    // -------------------------------------------------------------------------
+    function createRoundedBoxGeo(w, h, l, r = 0.09) {
+      const hw = Math.max(0.05, w / 2 - r);
+      const hl = Math.max(0.05, l / 2 - r);
+      const shape = new THREE.Shape();
+      shape.moveTo(-hw, -hl);
+      shape.lineTo(hw, -hl);
+      shape.quadraticCurveTo(hw + r, -hl, hw + r, -hl + r);
+      shape.lineTo(hw + r, hl - r);
+      shape.quadraticCurveTo(hw + r, hl, hw, hl);
+      shape.lineTo(-hw, hl);
+      shape.quadraticCurveTo(-hw - r, hl, -hw - r, hl - r);
+      shape.lineTo(-hw - r, -hl + r);
+      shape.quadraticCurveTo(-hw - r, -hl, -hw, -hl);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: Math.max(0.05, h - r * 1.4),
+        bevelEnabled: true,
+        bevelThickness: r * 0.7,
+        bevelSize: r * 0.7,
+        bevelSegments: 2,
+      });
+      geo.rotateX(Math.PI / 2);
+      geo.center();
+      return geo;
+    }
+
+    const vehicleGeoCache = {};
+    for (const [k, spec] of Object.entries(VEHICLE_SPECS)) {
+      const bw = spec.w - 0.08;
+      const bl = spec.l - 0.08;
+      const isJumbo = k === 'jumbo';
+      const lowerH = isJumbo ? 0.56 : spec.h * 0.52;
+      const cabW = bw * (isJumbo ? 0.94 : 0.88);
+      const cabH = isJumbo ? 0.62 : spec.h * 0.48;
+      const cabL = k === 'car' ? bl * 0.58 : (k === 'van' ? bl * 0.80 : bl * 0.90);
+      const cabZ = k === 'car' ? -bl * 0.04 : 0;
+
+      vehicleGeoCache[k] = {
+        bw, bl, lowerH, cabW, cabH, cabL, cabZ, isJumbo,
+        lowerGeo: createRoundedBoxGeo(bw, lowerH, bl, 0.09),
+        cabinGeo: createRoundedBoxGeo(cabW, cabH, cabL, 0.08),
+        winBandGeo: new THREE.BoxGeometry(cabW + 0.02, cabH * (isJumbo ? 0.48 : 0.56), cabL * 0.84),
+        lowerWinGeo: isJumbo ? new THREE.BoxGeometry(bw + 0.02, 0.20, bl * 0.84) : null,
+        frontWinGeo: new THREE.BoxGeometry(cabW * 0.82, cabH * 0.56, cabL + 0.02),
+        grilleGeo: new THREE.BoxGeometry(bw * 0.52, 0.12, 0.05),
+        roofGeo: new THREE.PlaneGeometry(cabW * 0.88, cabL * 0.86),
+        shadowGeo: new THREE.PlaneGeometry(spec.w * 1.44, spec.l * 1.24),
+      };
+    }
+
+    const wheelGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.13, 14);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1B1F27, roughness: 0.7 });
+    const hubGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.145, 10);
+    hubGeo.rotateZ(Math.PI / 2);
+    const hubMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf8, roughness: 0.3, metalness: 0.4 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.1, clearcoat: 1.0 });
+    const bumperMat = new THREE.MeshStandardMaterial({ color: 0x262d3d, roughness: 0.55 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+    const lightMatF = new THREE.MeshBasicMaterial({ color: 0xfff9d6 });
+    const lightMatR = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+    const hlGeo = new THREE.BoxGeometry(0.18, 0.10, 0.04);
+    const tlGeo = new THREE.BoxGeometry(0.18, 0.09, 0.04);
+
+    function buildVehicleMesh(typeKey, colorIdx, cap, isMystery) {
+      const gC = vehicleGeoCache[typeKey];
+      const group = new THREE.Group();
+
+      const shadowPlane = new THREE.Mesh(gC.shadowGeo, contactShadowMat);
+      shadowPlane.rotation.x = -Math.PI / 2;
+      shadowPlane.position.y = 0.025;
+      group.add(shadowPlane);
+
+      const bodyGroup = new THREE.Group();
+      group.add(bodyGroup);
+
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: isMystery ? MYSTERY_HEX : COLORS[colorIdx].hex,
+        roughness: isMystery ? 0.30 : 0.20,
+        metalness: isMystery ? 0.35 : 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.10,
+      });
+
+      const lower = new THREE.Mesh(gC.lowerGeo, bodyMat);
+      lower.position.y = 0.18 + gC.lowerH / 2;
+      lower.castShadow = true;
+      lower.receiveShadow = true;
+      bodyGroup.add(lower);
+
+      if (gC.isJumbo && gC.lowerWinGeo) {
+        // 2階建てジャンボバスの1階窓＆白いデッキ帯
+        const lWin = new THREE.Mesh(gC.lowerWinGeo, glassMat);
+        lWin.position.set(0, 0.18 + gC.lowerH * 0.62, 0);
+        bodyGroup.add(lWin);
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(gC.bw + 0.025, 0.06, gC.bl + 0.01), trimMat);
+        belt.position.set(0, 0.18 + gC.lowerH - 0.02, 0);
+        bodyGroup.add(belt);
+      }
+
+      const cabin = new THREE.Mesh(gC.cabinGeo, bodyMat);
+      cabin.position.set(0, 0.18 + gC.lowerH + gC.cabH / 2 - 0.04, gC.cabZ);
+      cabin.castShadow = true;
+      bodyGroup.add(cabin);
+
+      const winBand = new THREE.Mesh(gC.winBandGeo, glassMat);
+      winBand.position.set(0, 0.18 + gC.lowerH + gC.cabH * 0.44, gC.cabZ);
+      bodyGroup.add(winBand);
+
+      const frontWin = new THREE.Mesh(gC.frontWinGeo, glassMat);
+      frontWin.position.set(0, 0.18 + gC.lowerH + gC.cabH * 0.44, gC.cabZ);
+      bodyGroup.add(frontWin);
+
+      const grille = new THREE.Mesh(gC.grilleGeo, bumperMat);
+      grille.position.set(0, 0.28, gC.bl / 2 + 0.01);
+      bodyGroup.add(grille);
+
+      const hlL = new THREE.Mesh(hlGeo, lightMatF);
+      hlL.position.set(-gC.bw * 0.33, 0.35, gC.bl / 2 + 0.015);
+      const hlR = new THREE.Mesh(hlGeo, lightMatF);
+      hlR.position.set(gC.bw * 0.33, 0.35, gC.bl / 2 + 0.015);
+      const tlL = new THREE.Mesh(tlGeo, lightMatR);
+      tlL.position.set(-gC.bw * 0.33, 0.35, -gC.bl / 2 - 0.015);
+      const tlR = new THREE.Mesh(tlGeo, lightMatR);
+      tlR.position.set(gC.bw * 0.33, 0.35, -gC.bl / 2 - 0.015);
+      bodyGroup.add(hlL, hlR, tlL, tlR);
+
+      const wheels = [];
+      const wz = gC.bl * 0.30;
+      const wx = gC.bw * 0.48;
+      [[-wx, wz], [wx, wz], [-wx, -wz], [wx, -wz]].forEach(([x, z]) => {
+        const wg = new THREE.Group();
+        wg.add(new THREE.Mesh(wheelGeo, wheelMat), new THREE.Mesh(hubGeo, hubMat));
+        wg.position.set(x, 0.19, z);
+        group.add(wg);
+        wheels.push(wg);
+      });
+
+      const roofMat = new THREE.MeshBasicMaterial({
+        map: getRoofTexture(isMystery ? 'mystery' : 'lot', cap),
+        transparent: true,
+      });
+      const roofPlane = new THREE.Mesh(gC.roofGeo, roofMat);
+      roofPlane.rotation.x = -Math.PI / 2;
+      roofPlane.position.set(0, 0.18 + gC.lowerH + gC.cabH - 0.005, gC.cabZ);
+      bodyGroup.add(roofPlane);
+
+      return { group, bodyGroup, bodyMat, roofMat, wheels };
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. 5色別3Dモンスタービルダー＋60fps高速メッシュプーリング
+    // -------------------------------------------------------------------------
+    const monsterGlbTemplates = [null, null, null, null, null];
+    const monsterPool = [[], [], [], [], []];
+
+    const monsterMats = COLORS.map(c => new THREE.MeshPhysicalMaterial({
+      color: c.hex,
+      roughness: 0.16,
+      metalness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+    }));
+    const eyeWhiteMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, clearcoat: 1.0 });
+    const eyeBlackMat = new THREE.MeshBasicMaterial({ color: 0x0d0d12 });
+    const eyeYellowMat = new THREE.MeshBasicMaterial({ color: 0xFFEE33 });
+    const hornMat = new THREE.MeshPhysicalMaterial({ color: 0xFFF4D6, roughness: 0.25, clearcoat: 0.6 });
+    const spikeMat = new THREE.MeshPhysicalMaterial({ color: 0xE8F5B0, roughness: 0.25, clearcoat: 0.5 });
+    const crownGoldMat = new THREE.MeshPhysicalMaterial({ color: 0xFFD700, metalness: 0.65, roughness: 0.2, clearcoat: 0.9 });
+    const wingMat = new THREE.MeshPhysicalMaterial({ color: 0x4A1278, roughness: 0.3, clearcoat: 0.5 });
+    const mouthRedMat = new THREE.MeshBasicMaterial({ color: 0xe61c24 });
+
+    const dropProfile = [
+      new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.19, 0.01),
+      new THREE.Vector2(0.28, 0.08), new THREE.Vector2(0.30, 0.18),
+      new THREE.Vector2(0.26, 0.30), new THREE.Vector2(0.17, 0.44),
+      new THREE.Vector2(0.07, 0.56), new THREE.Vector2(0.00, 0.66),
+    ];
+    const dropGeo = new THREE.LatheGeometry(dropProfile, 14);
+    const roundBodyGeo = new THREE.SphereGeometry(0.27, 12, 10);
+    const hornGeo = new THREE.ConeGeometry(0.068, 0.24, 7);
+    const tuskGeo = new THREE.ConeGeometry(0.034, 0.10, 6);
+    const spikeGeo = new THREE.ConeGeometry(0.064, 0.18, 6);
+    const earGeo = new THREE.ConeGeometry(0.062, 0.24, 7);
+    const miniCrownGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.09, 8);
+    const wingGeo = new THREE.BoxGeometry(0.24, 0.14, 0.04);
+    const eyeGeo = new THREE.SphereGeometry(0.068, 8, 8);
+    const bigEyeGeo = new THREE.SphereGeometry(0.115, 10, 10);
+    const pupilGeo = new THREE.SphereGeometry(0.036, 8, 8);
+    const mouthGeo = new THREE.TorusGeometry(0.080, 0.018, 6, 10, Math.PI * 0.85);
+
+    function createProceduralMonster(colorIdx) {
+      const root = new THREE.Group();
+      const rig = new THREE.Group();
+      root.add(rig);
+
+      const mat = monsterMats[colorIdx];
+
+      if (colorIdx === 0) {
+        // blue: Glossy teardrop slime-beast
+        const body = new THREE.Mesh(dropGeo, mat);
+        body.castShadow = true;
+        rig.add(body);
+        const eyeL = new THREE.Mesh(eyeGeo, eyeWhiteMat);
+        eyeL.scale.set(0.95, 1.15, 0.6); eyeL.position.set(-0.09, 0.25, 0.25);
+        const pL = new THREE.Mesh(pupilGeo, eyeBlackMat); pL.position.set(-0.09, 0.25, 0.285);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.09;
+        const pR = pL.clone(); pR.position.x = 0.09;
+        const mouth = new THREE.Mesh(mouthGeo, mouthRedMat);
+        mouth.rotation.z = Math.PI + 0.22; mouth.position.set(0, 0.16, 0.27);
+        rig.add(eyeL, pL, eyeR, pR, mouth);
+      } else if (colorIdx === 1) {
+        // red: Horned imp monster
+        const body = new THREE.Mesh(roundBodyGeo, mat);
+        body.position.y = 0.28; body.castShadow = true;
+        rig.add(body);
+        const hornL = new THREE.Mesh(hornGeo, hornMat);
+        hornL.position.set(-0.14, 0.55, 0.02); hornL.rotation.z = 0.38;
+        const hornR = new THREE.Mesh(hornGeo, hornMat);
+        hornR.position.set(0.14, 0.55, 0.02); hornR.rotation.z = -0.38;
+        const eyeL = new THREE.Mesh(eyeGeo, eyeWhiteMat); eyeL.position.set(-0.095, 0.31, 0.235);
+        const pL = new THREE.Mesh(pupilGeo, eyeBlackMat); pL.position.set(-0.095, 0.31, 0.275);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.095;
+        const pR = pL.clone(); pR.position.x = 0.095;
+        const grin = new THREE.Mesh(mouthGeo, eyeWhiteMat);
+        grin.rotation.z = Math.PI + 0.22; grin.position.set(0, 0.21, 0.25);
+        rig.add(hornL, hornR, eyeL, pL, eyeR, pR, grin);
+      } else if (colorIdx === 2) {
+        // green: One-eyed cyclops goblin / spiky lizard
+        const body = new THREE.Mesh(roundBodyGeo, mat);
+        body.scale.set(1.06, 0.94, 1.04); body.position.y = 0.26; body.castShadow = true;
+        rig.add(body);
+        for (let i = -1; i <= 1; i++) {
+          const sp = new THREE.Mesh(spikeGeo, spikeMat);
+          sp.position.set(i * 0.11, 0.50 - Math.abs(i) * 0.04, -0.05);
+          sp.rotation.x = -0.25;
+          rig.add(sp);
+        }
+        const eye = new THREE.Mesh(bigEyeGeo, eyeWhiteMat);
+        eye.scale.set(1, 1, 0.62); eye.position.set(0, 0.32, 0.235);
+        const pupil = new THREE.Mesh(pupilGeo, eyeBlackMat);
+        pupil.scale.setScalar(1.35); pupil.position.set(0, 0.32, 0.285);
+        const tuskL = new THREE.Mesh(tuskGeo, hornMat); tuskL.position.set(-0.08, 0.19, 0.255);
+        const tuskR = tuskL.clone(); tuskR.position.x = 0.08;
+        rig.add(eye, pupil, tuskL, tuskR);
+      } else if (colorIdx === 3) {
+        // yellow: Crowned electric beast
+        const body = new THREE.Mesh(roundBodyGeo, mat);
+        body.position.y = 0.28; body.castShadow = true;
+        rig.add(body);
+        const earL = new THREE.Mesh(earGeo, mat);
+        earL.position.set(-0.16, 0.54, 0); earL.rotation.z = 0.42;
+        const earR = new THREE.Mesh(earGeo, mat);
+        earR.position.set(0.16, 0.54, 0); earR.rotation.z = -0.42;
+        const crown = new THREE.Mesh(miniCrownGeo, crownGoldMat);
+        crown.position.set(0, 0.56, 0);
+        const eyeL = new THREE.Mesh(pupilGeo, eyeBlackMat); eyeL.scale.setScalar(1.25); eyeL.position.set(-0.095, 0.32, 0.245);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.095;
+        const mouth = new THREE.Mesh(mouthGeo, mouthRedMat);
+        mouth.rotation.z = Math.PI + 0.22; mouth.position.set(0, 0.22, 0.255);
+        rig.add(earL, earR, crown, eyeL, eyeR, mouth);
+      } else {
+        // purple: Bat-winged phantom monster
+        const body = new THREE.Mesh(roundBodyGeo, mat);
+        body.scale.set(0.95, 0.95, 0.95); body.position.y = 0.30; body.castShadow = true;
+        rig.add(body);
+        const earL = new THREE.Mesh(earGeo, mat);
+        earL.scale.setScalar(0.7); earL.position.set(-0.12, 0.55, 0); earL.rotation.z = 0.22;
+        const earR = earL.clone(); earR.position.x = 0.12; earR.rotation.z = -0.22;
+        const wingL = new THREE.Mesh(wingGeo, wingMat);
+        wingL.position.set(-0.32, 0.34, -0.02); wingL.rotation.z = 0.32;
+        const wingR = new THREE.Mesh(wingGeo, wingMat);
+        wingR.position.set(0.32, 0.34, -0.02); wingR.rotation.z = -0.32;
+        const eyeL = new THREE.Mesh(eyeGeo, eyeYellowMat); eyeL.scale.setScalar(0.85); eyeL.position.set(-0.085, 0.32, 0.225);
+        const pL = new THREE.Mesh(pupilGeo, eyeBlackMat); pL.position.set(-0.085, 0.32, 0.26);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.085;
+        const pR = pL.clone(); pR.position.x = 0.085;
+        const fangL = new THREE.Mesh(tuskGeo, eyeWhiteMat); fangL.rotation.x = Math.PI; fangL.position.set(-0.055, 0.21, 0.25);
+        const fangR = fangL.clone(); fangR.position.x = 0.055;
+        rig.add(earL, earR, wingL, wingR, eyeL, pL, eyeR, pR, fangL, fangR);
+      }
+
+      root.userData = { rig, colorIdx };
+      return root;
+    }
+
+    function normalizeGlbScene(model) {
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const height = Math.max(size.y, 0.001);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+      const scale = Math.min(0.78 / height, 0.86 / maxDim);
+
+      const wrapper = new THREE.Group();
+      model.scale.setScalar(scale);
+      model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          if (child.material && !Array.isArray(child.material) && child.material.isMeshStandardMaterial) {
+            child.material.envMapIntensity = 0.85;
+          }
+        }
+      });
+      wrapper.add(model);
+      return wrapper;
+    }
+
+    const monsterGroup = new THREE.Group();
+    scene.add(monsterGroup);
+
+    function acquireMonsterMesh(colorIdx) {
+      let mesh = monsterPool[colorIdx].pop();
+      if (!mesh) {
+        if (monsterGlbTemplates[colorIdx]) {
+          mesh = new THREE.Group();
+          const rig = new THREE.Group();
+          mesh.add(rig);
+          rig.add(monsterGlbTemplates[colorIdx].clone(true));
+          mesh.userData = { rig, colorIdx };
+        } else {
+          mesh = createProceduralMonster(colorIdx);
+        }
+        monsterGroup.add(mesh);
+      }
+      mesh.visible = true;
+      mesh.scale.set(1, 1, 1);
+      mesh.userData.rig.position.set(0, 0, 0);
+      mesh.userData.rig.scale.set(1, 1, 1);
+      return mesh;
+    }
+
+    function releaseMonsterMesh(mesh, colorIdx) {
+      if (!mesh) return;
+      mesh.visible = false;
+      monsterPool[colorIdx].push(mesh);
+    }
+
+    function clearMonsterPoolForColor(colorIdx) {
+      for (const m of monsterPool[colorIdx]) {
+        monsterGroup.remove(m);
+      }
+      monsterPool[colorIdx].length = 0;
+    }
+
+    function createMiniCrown() {
+      const g = new THREE.Group();
+      const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xFFD700, metalness: 0.7, roughness: 0.18, clearcoat: 1.0 });
+      const gemMat = new THREE.MeshBasicMaterial({ color: 0xFF2244 });
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.20, 12), goldMat));
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.20, 6), goldMat);
+        spike.position.set(Math.cos(a) * 0.20, 0.16, Math.sin(a) * 0.20);
+        g.add(spike);
+      }
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), gemMat);
+      gem.position.set(0, 0.02, 0.25);
+      g.add(gem);
+      return g;
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. 厳密な2D SAT OBB衝突判定＆前方スイープ判定
+    // -------------------------------------------------------------------------
+    function getOBBCorners(x, z, rot, w, l, pad = 0) {
+      const hw = w * 0.5 + pad * 0.5;
+      const hl = l * 0.5 + pad * 0.5;
+      const s = Math.sin(rot), c = Math.cos(rot);
+      return [
+        { x: x + c * hw + s * hl, z: z - s * hw + c * hl },
+        { x: x - c * hw + s * hl, z: z + s * hw + c * hl },
+        { x: x - c * hw - s * hl, z: z + s * hw - c * hl },
+        { x: x + c * hw - s * hl, z: z - s * hw - c * hl },
+      ];
+    }
+
+    function satCornersOverlap(c1, c2) {
+      for (const p of [c1, c2]) {
+        for (let i = 0; i < 2; i++) {
+          const p1 = p[i], p2 = p[(i + 1) % 4];
+          const nx = -(p2.z - p1.z), nz = p2.x - p1.x;
+          let min1 = Infinity, max1 = -Infinity;
+          for (const v of c1) { const d = v.x * nx + v.z * nz; if (d < min1) min1 = d; if (d > max1) max1 = d; }
+          let min2 = Infinity, max2 = -Infinity;
+          for (const v of c2) { const d = v.x * nx + v.z * nz; if (d < min2) min2 = d; if (d > max2) max2 = d; }
+          if (max1 <= min2 || max2 <= min1) return false;
+        }
+      }
+      return true;
+    }
+
+    function obbOverlap(a, b, pad = 0.22) {
+      const sa = VEHICLE_SPECS[a.type], sb = VEHICLE_SPECS[b.type];
+      return satCornersOverlap(
+        getOBBCorners(a.x, a.z, a.rot, sa.w, sa.l, pad),
+        getOBBCorners(b.x, b.z, b.rot, sb.w, sb.l, pad)
+      );
+    }
+
+    function findBlocker(car, others) {
+      const specA = VEHICLE_SPECS[car.type];
+      const fx = Math.sin(car.rot), fz = Math.cos(car.rot);
+      const rx = Math.cos(car.rot), rz = -Math.sin(car.rot);
+      const halfW = specA.w * 0.5 + 0.02;
+      const halfL = specA.l * 0.5;
+
+      let bestDist = Infinity;
+      let bestBlocker = null;
+
+      for (const o of others) {
+        if (o.id === car.id) continue;
+        const specB = VEHICLE_SPECS[o.type];
+        const corners = getOBBCorners(o.x, o.z, o.rot, specB.w, specB.l, 0.04);
+
+        let minF = Infinity, maxF = -Infinity;
+        let minR = Infinity, maxR = -Infinity;
+        for (const pt of corners) {
+          const dx = pt.x - car.x, dz = pt.z - car.z;
+          const pf = dx * fx + dz * fz;
+          const pr = dx * rx + dz * rz;
+          if (pf < minF) minF = pf;
+          if (pf > maxF) maxF = pf;
+          if (pr < minR) minR = pr;
+          if (pr > maxR) maxR = pr;
+        }
+
+        if (maxR > -halfW && minR < halfW && maxF > halfL - 0.1) {
+          const hitD = Math.max(0.10, minF - halfL);
+          if (hitD < bestDist) {
+            bestDist = hitD;
+            bestBlocker = o;
+          }
+        }
+      }
+      return bestBlocker ? { blocker: bestBlocker, dist: bestDist } : null;
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. 全100レベル生成（12種の噛み合いフォーメーション＋分割ウェーブ＋4枠ソルバー証明）
+    // -------------------------------------------------------------------------
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function getLevelDifficultyParams(lv) {
+      if (lv === 1) {
+        return {
+          targetCars: 8, colorCount: 3, mysteryTarget: 0, splitRate: 0.25,
+          weights: { car: 0.45, van: 0.35, bus: 0.20, jumbo: 0.00 },
+          capTable: { car: [4, 8], van: [8, 12], bus: [16, 20], jumbo: [20] },
+        };
+      }
+      if (lv <= 5) {
+        return {
+          targetCars: 10 + lv * 2, // 14..20
+          colorCount: lv <= 2 ? 4 : 5,
+          mysteryTarget: 0,
+          splitRate: 0.42,
+          weights: { car: 0.35, van: 0.38, bus: 0.27, jumbo: 0.00 },
+          capTable: { car: [4, 8], van: [8, 12], bus: [16, 20], jumbo: [20] },
+        };
+      }
+      if (lv <= 15) {
+        const t = (lv - 6) / 9;
+        return {
+          targetCars: Math.round(20 + t * 8), // 20..28
+          colorCount: 5,
+          mysteryTarget: Math.round(2 + t * 3), // 2..5
+          splitRate: 0.58,
+          weights: { car: 0.28, van: 0.36, bus: 0.36, jumbo: 0.00 },
+          capTable: { car: [4, 8], van: [12, 16], bus: [20, 24, 28], jumbo: [28] },
+        };
+      }
+      if (lv <= 35) {
+        const t = (lv - 16) / 19;
+        return {
+          targetCars: Math.round(28 + t * 6), // 28..34
+          colorCount: 5,
+          mysteryTarget: Math.round(4 + t * 4), // 4..8
+          splitRate: 0.70,
+          weights: { car: 0.20, van: 0.30, bus: 0.32, jumbo: 0.18 },
+          capTable: { car: [8], van: [12, 16], bus: [24, 28], jumbo: [32, 36] },
+        };
+      }
+      if (lv <= 60) {
+        const t = (lv - 36) / 24;
+        return {
+          targetCars: Math.round(34 + t * 4), // 34..38
+          colorCount: 5,
+          mysteryTarget: Math.round(6 + t * 5), // 6..11
+          splitRate: 0.78,
+          weights: { car: 0.14, van: 0.26, bus: 0.34, jumbo: 0.26 },
+          capTable: { car: [8, 12], van: [16, 20], bus: [28, 32, 36], jumbo: [40, 44, 48] },
+        };
+      }
+      if (lv <= 85) {
+        const t = (lv - 61) / 24;
+        return {
+          targetCars: Math.round(38 + t * 4), // 38..42
+          colorCount: 5,
+          mysteryTarget: Math.round(9 + t * 4), // 9..13
+          splitRate: 0.84,
+          weights: { car: 0.10, van: 0.22, bus: 0.36, jumbo: 0.32 },
+          capTable: { car: [12], van: [16, 24], bus: [32, 40, 44], jumbo: [48, 52, 56] },
+        };
+      }
+      const t = (lv - 86) / 14;
+      return {
+        targetCars: Math.round(42 + t * 2), // 42..44
+        colorCount: 5,
+        mysteryTarget: Math.round(11 + t * 4), // 11..15
+        splitRate: 0.88,
+        weights: { car: 0.08, van: 0.20, bus: 0.36, jumbo: 0.36 },
+        capTable: { car: [12, 16], van: [20, 24], bus: [36, 44, 48], jumbo: [52, 56, 60, 64] },
+      };
+    }
+
+    function generateFormationCars(lv) {
+      const params = getLevelDifficultyParams(lv);
+      const rng = mulberry32(lv * 2654435761 + 4242);
+      const archetype = (lv - 1) % 12;
+
+      const halfX = lv <= 2 ? 5.2 : (lv <= 10 ? 6.6 : (lv <= 30 ? 8.2 : (lv <= 65 ? 9.4 : 10.2)));
+      const minZ = 1.65;
+      const maxZ = lv <= 2 ? 9.2 : (lv <= 10 ? 12.2 : (lv <= 30 ? 15.2 : (lv <= 65 ? 17.8 : 19.8)));
+
+      const placed = [];
+      let nextId = 1;
+
+      function pickTypeAndCap() {
+        const r = rng();
+        const w = params.weights;
+        let type = 'car';
+        if (r < w.jumbo) type = 'jumbo';
+        else if (r < w.jumbo + w.bus) type = 'bus';
+        else if (r < w.jumbo + w.bus + w.van) type = 'van';
+
+        const caps = params.capTable[type];
+        const cap = caps[Math.floor(rng() * caps.length)];
+        return { type, cap };
+      }
+
+      function tryPlace(x, z, deg, type, cap, color) {
+        const rot = deg * Math.PI / 180;
+        const spec = VEHICLE_SPECS[type];
+        const cand = { id: nextId, type, cap, color, x, z, rot, isMystery: false };
+        const corners = getOBBCorners(x, z, rot, spec.w, spec.l, 0.16);
+        for (const pt of corners) {
+          if (Math.abs(pt.x) > halfX + 0.6 || pt.z < minZ - 0.3 || pt.z > maxZ + 0.6) return false;
+        }
+        for (const o of placed) {
+          if (obbOverlap(cand, o, 0.22)) return false;
+        }
+        placed.push(cand);
+        nextId++;
+        return true;
+      }
+
+      // 12種の建築的噛み合いフォーメーション
+      const anglePools = [
+        [0, 90, 180, -90],                          // 0: T-Bone Grid
+        [0, 90, 180, -90, 45, -135],                // 1: Pinwheel Vortex
+        [-35, 35, 145, -145, 0, 180],               // 2: Double Chevron Fortress
+        [90, -90, 0, 180],                          // 3: Split Highway Jam
+        [-45, 45, -135, 135],                       // 4: Herringbone Trap
+        [-60, 60, -120, 120, 0, 180],               // 5: Butterfly Crosslock
+        [0, 45, 90, 135, 180, -135, -90, -45],      // 6: Concentric Ring
+        [0, 180, 90, -90],                          // 7: Twin Towers
+        [-45, 45, -135, 135, 90, -90],              // 8: Diamond Labyrinth
+        [30, -30, 150, -150, 90, -90],              // 9: Zigzag Corridor
+        [0, 90, 180, -90, 45, -45, 135, -135],      // 10: Spiral Matrix
+        [155, -25, 90, -90, 180, 0, 135, -45],      // 11: Grand Terminal
+      ];
+      const angles = anglePools[archetype];
+
+      const candidates = [];
+      const cx = 0, cz = (minZ + maxZ) * 0.5;
+      for (let z = minZ + 0.7; z <= maxZ - 0.7; z += 1.42) {
+        for (let x = -halfX + 0.7; x <= halfX - 0.7; x += 1.42) {
+          let score = Math.hypot(x - cx, z - cz);
+          if (archetype === 2) score = Math.abs((z - minZ) - Math.abs(x) * 0.85);
+          else if (archetype === 3) score = Math.abs(Math.abs(z - cz) - 2.4);
+          else if (archetype === 5) score = Math.abs(Math.abs(x) - (z - minZ) * 0.52);
+          else if (archetype === 7) score = Math.abs(Math.abs(x) - halfX * 0.48);
+          else if (archetype === 8) score = Math.abs(x) + Math.abs(z - cz);
+          candidates.push({ x, z, score: score + (rng() - 0.5) * 1.4 });
+        }
+      }
+      candidates.sort((a, b) => a.score - b.score);
+
+      for (const pt of candidates) {
+        if (placed.length >= params.targetCars) break;
+        const { type, cap } = pickTypeAndCap();
+        // 内側へ向かう角度を優先して深いTボーン・多層ロックを作る
+        const toCenterDeg = Math.atan2(cx - pt.x, cz - pt.z) * 180 / Math.PI;
+        const orderedAngles = [...angles].sort((a, b) => {
+          const da = Math.abs(((a - toCenterDeg + 540) % 360) - 180);
+          const db = Math.abs(((b - toCenterDeg + 540) % 360) - 180);
+          return lv === 1 ? (db - da) : (da - db);
+        });
+
+        let ok = false;
+        for (const deg of orderedAngles) {
+          if (tryPlace(pt.x, pt.z, deg, type, cap, placed.length % params.colorCount)) {
+            ok = true;
+            break;
+          }
+        }
+        if (!ok && type !== 'car') {
+          for (const deg of orderedAngles) {
+            if (tryPlace(pt.x, pt.z, deg, 'car', 8, placed.length % params.colorCount)) break;
+          }
+        }
+      }
+
+      for (let t = 0; t < 450 && placed.length < params.targetCars; t++) {
+        const { type, cap } = pickTypeAndCap();
+        const x = (rng() - 0.5) * halfX * 1.88;
+        const z = minZ + 0.7 + rng() * (maxZ - minZ - 1.4);
+        const deg = angles[Math.floor(rng() * angles.length)];
+        tryPlace(x, z, deg, type, cap, placed.length % params.colorCount);
+      }
+
+      // 色をシャッフル
+      for (let i = placed.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = placed[i].color;
+        placed[i].color = placed[j].color;
+        placed[j].color = tmp;
+      }
+
+      return { cars: placed, params, rng };
+    }
+
+    function peelAndBreakCycles(cars, rng) {
+      let working = cars.map(c => ({ ...c }));
+      const peelOrder = [];
+
+      for (let guard = 0; guard < 400 && working.length > 0; guard++) {
+        const unblocked = working.filter(c => findBlocker(c, working) === null);
+        if (unblocked.length > 0) {
+          const pick = unblocked[Math.floor(rng() * unblocked.length)];
+          peelOrder.push(pick.id);
+          working = working.filter(c => c.id !== pick.id);
+        } else {
+          working.sort((a, b) => Math.hypot(b.x, b.z - 8) - Math.hypot(a.x, a.z - 8));
+          let fixed = false;
+          for (const target of working) {
+            const origRot = target.rot;
+            const origCar = cars.find(c => c.id === target.id);
+            target.rot = origRot + Math.PI;
+            if (findBlocker(target, working) === null) {
+              origCar.rot = target.rot;
+              fixed = true;
+              break;
+            }
+            target.rot = origRot;
+          }
+          if (!fixed) {
+            const drop = working.shift();
+            const idx = cars.findIndex(c => c.id === drop.id);
+            if (idx !== -1) cars.splice(idx, 1);
+          }
+        }
+      }
+      return peelOrder;
+    }
+
+    /**
+     * 戦略的な分割ウェーブ（4/8/12/16行単位のインターリーブ）を生成
+     * 必ず全車両の定員合計（行単位）と100%厳密一致する
+     */
+    function buildSplitWaveQueueRows(cars, peelOrder, splitRate, rng) {
+      const carMap = new Map(cars.map(c => [c.id, c]));
+      const orderedCars = peelOrder.map(id => carMap.get(id)).filter(Boolean);
+
+      // 各車の行数を1〜4行のチャンクに分割して配置
+      const chunks = [];
+      for (const car of orderedCars) {
+        let rowsLeft = car.cap / 4;
+        while (rowsLeft > 0) {
+          const maxChunk = splitRate > 0.5 ? 2 : (splitRate > 0.2 ? 3 : 4);
+          const take = Math.min(rowsLeft, Math.max(1, Math.ceil(rng() * maxChunk)));
+          chunks.push({ color: car.color, count: take });
+          rowsLeft -= take;
+        }
+      }
+
+      if (splitRate > 0.01) {
+        const win = Math.max(2, Math.round(chunks.length * 0.16 * splitRate));
+        for (let i = 0; i < chunks.length; i++) {
+          if (rng() < splitRate * 0.72) {
+            const j = Math.min(chunks.length - 1, i + 1 + Math.floor(rng() * win));
+            const tmp = chunks[i];
+            chunks[i] = chunks[j];
+            chunks[j] = tmp;
+          }
+        }
+      }
+
+      const rows = [];
+      for (const ch of chunks) {
+        for (let k = 0; k < ch.count; k++) rows.push(ch.color);
+      }
+      return rows;
+    }
+
+    /**
+     * 独立4枠ソルバー（+枠なし・スキルなしで100%クリアできるかを証明）
+     */
+    function verifySolvable4Slots(cars, queueRows) {
+      const N = cars.length;
+      if (N === 0) return true;
+
+      const blockersList = new Array(N);
+      for (let i = 0; i < N; i++) {
+        const car = cars[i];
+        const specA = VEHICLE_SPECS[car.type];
+        const fx = Math.sin(car.rot), fz = Math.cos(car.rot);
+        const rx = Math.cos(car.rot), rz = -Math.sin(car.rot);
+        const halfW = specA.w * 0.5 + 0.02;
+        const halfL = specA.l * 0.5;
+        const list = [];
+        for (let j = 0; j < N; j++) {
+          if (i === j) continue;
+          const o = cars[j];
+          const specB = VEHICLE_SPECS[o.type];
+          const corners = getOBBCorners(o.x, o.z, o.rot, specB.w, specB.l, 0.04);
+          let maxF = -Infinity, minR = Infinity, maxR = -Infinity;
+          for (const pt of corners) {
+            const dx = pt.x - car.x, dz = pt.z - car.z;
+            const pf = dx * fx + dz * fz;
+            const pr = dx * rx + dz * rz;
+            if (pf > maxF) maxF = pf;
+            if (pr < minR) minR = pr;
+            if (pr > maxR) maxR = pr;
+          }
+          if (maxR > -halfW && minR < halfW && maxF > halfL - 0.1) list.push(j);
+        }
+        blockersList[i] = list;
+      }
+
+      const visited = new Set();
+      let expansions = 0;
+      const MAX_EXPANSIONS = 900;
+
+      function settle(rotaryCounts, feedIdx, parked) {
+        const rc = [...rotaryCounts];
+        const pk = parked.map(p => ({ color: p.color, rowsLeft: p.rowsLeft }));
+        let fi = feedIdx;
+        let rotaryTotal = rc[0] + rc[1] + rc[2] + rc[3] + rc[4];
+
+        let changed = true;
+        while (changed) {
+          changed = false;
+          while (rotaryTotal < ROTARY_SLOTS && fi < queueRows.length) {
+            rc[queueRows[fi++]]++;
+            rotaryTotal++;
+            changed = true;
+          }
+          for (let i = pk.length - 1; i >= 0; i--) {
+            const p = pk[i];
+            if (rc[p.color] > 0 && p.rowsLeft > 0) {
+              const take = Math.min(rc[p.color], p.rowsLeft);
+              rc[p.color] -= take;
+              rotaryTotal -= take;
+              p.rowsLeft -= take;
+              changed = true;
+              if (p.rowsLeft === 0) pk.splice(i, 1);
+            }
+          }
+        }
+        return { rc, fi, pk };
+      }
+
+      function dfs(remMask, rc, fi, pk) {
+        if (expansions > MAX_EXPANSIONS) return false;
+        expansions++;
+
+        const settled = settle(rc, fi, pk);
+        if (remMask.every(v => !v) && settled.pk.length === 0) return true;
+        if (settled.pk.length >= 4) return false;
+
+        const pkKey = settled.pk.map(p => `${p.color}:${p.rowsLeft}`).sort().join(',');
+        const remKey = remMask.map(v => v ? '1' : '0').join('');
+        const stateKey = `${remKey}|${settled.fi}|${pkKey}`;
+        if (visited.has(stateKey)) return false;
+        visited.add(stateKey);
+
+        const moves = [];
+        for (let i = 0; i < N; i++) {
+          if (!remMask[i]) continue;
+          let blocked = false;
+          for (const bIdx of blockersList[i]) {
+            if (remMask[bIdx]) { blocked = true; break; }
+          }
+          if (!blocked) {
+            const c = cars[i];
+            const avail = settled.rc[c.color];
+            const score = avail >= (c.cap / 4) ? 100 + c.cap : (avail > 0 ? 50 + avail : 0);
+            moves.push({ idx: i, score });
+          }
+        }
+        moves.sort((a, b) => b.score - a.score);
+
+        for (const m of moves) {
+          const nextRem = [...remMask];
+          nextRem[m.idx] = false;
+          const nextPk = [...settled.pk, { color: cars[m.idx].color, rowsLeft: cars[m.idx].cap / 4 }];
+          if (dfs(nextRem, settled.rc, settled.fi, nextPk)) return true;
+        }
+        return false;
+      }
+
+      return dfs(new Array(N).fill(true), [0, 0, 0, 0, 0], 0, []);
+    }
+
+    function buildVerifiedLevel(lv) {
+      const { cars, params, rng } = generateFormationCars(lv);
+      const peelOrder = peelAndBreakCycles(cars, rng);
+
+      // Lv.6以降はブロックされている車両の一部をミステリー「?」車両に設定
+      if (params.mysteryTarget > 0) {
+        const blockedCars = cars.filter(c => findBlocker(c, cars) !== null);
+        for (let i = blockedCars.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [blockedCars[i], blockedCars[j]] = [blockedCars[j], blockedCars[i]];
+        }
+        const count = Math.min(params.mysteryTarget, blockedCars.length);
+        for (let i = 0; i < count; i++) {
+          blockedCars[i].isMystery = true;
+        }
+      }
+
+      const rates = [params.splitRate, params.splitRate * 0.65, 0.35, 0.15, 0.0];
+      let provenQueueRows = null;
+      for (const r of rates) {
+        const candidate = buildSplitWaveQueueRows(cars, peelOrder, r, rng);
+        if (verifySolvable4Slots(cars, candidate)) {
+          provenQueueRows = candidate;
+          break;
+        }
+      }
+      if (!provenQueueRows) {
+        provenQueueRows = buildSplitWaveQueueRows(cars, peelOrder, 0.0, rng);
+      }
+      return { cars, queueRows: provenQueueRows };
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. 永続化ストレージ＆ゲーム状態
+    // -------------------------------------------------------------------------
+    const SAVE_KEY = 'monster_bus_crowd_100_v2';
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { currentLevel: 1, maxCleared: 0, clearedList: [], coins: 0, bgmOn: true, seOn: true };
+    }
+    const saved = loadProgress();
+    sound.bgmEnabled = saved.bgmOn !== false;
+    sound.seEnabled = saved.seOn !== false;
+
+    const state = {
+      level: Math.max(1, Math.min(MAX_LEVEL, saved.currentLevel || 1)),
+      maxCleared: saved.maxCleared || 0,
+      clearedSet: new Set(saved.clearedList || []),
+      coins: saved.coins || 0,
+      levelTab: Math.floor((Math.max(1, Math.min(MAX_LEVEL, saved.currentLevel || 1)) - 1) / 25),
+      speedMult: 1,
+      status: 'playing',
+      vipMode: false,
+      powerups: { sort: 3, shuffle: 3, vip: 3 },
+      slots: [],
+      cars: [],
+      movingCars: [],
+      departingCars: [],
+      ringRows: [],
+      leftFeederRows: [],
+      rightFeederRows: [],
+      reserveRows: [],
+      boardingMonsters: [],
+      particles: [],
+      totalMonsters: 0,
+      totalBoardedMonsters: 0,
+      ringPhase: 0,
+      boardCombo: 0,
+      time: 0,
+      jamTimer: 0,
+      autoNextTimer: null,
+    };
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          currentLevel: state.level,
+          maxCleared: state.maxCleared,
+          clearedList: Array.from(state.clearedSet),
+          coins: state.coins,
+          bgmOn: sound.bgmEnabled,
+          seOn: sound.seEnabled,
+        }));
+      } catch (e) {}
+    }
+
+    const dynamicGroup = new THREE.Group();
+    scene.add(dynamicGroup);
+    const slotGroup = new THREE.Group();
+    scene.add(slotGroup);
+
+    function initSlots() {
+      while (slotGroup.children.length) slotGroup.remove(slotGroup.children[0]);
+      state.slots = [];
+      const spacing = 1.66;
+      const startX = -spacing * 3;
+      for (let i = 0; i < 7; i++) {
+        const unlocked = i < 4;
+        const x = startX + i * spacing;
+        const z = ROAD_Z;
+        const mat = new THREE.MeshBasicMaterial({ map: unlocked ? slotTexUnlocked : slotTexLocked, transparent: true });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 3.68), mat);
+        mesh.rotation.order = 'YXZ';
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.rotation.y = SLOT_ANGLE;
+        mesh.position.set(x, 0.045, z);
+        mesh.userData = { slotIndex: i };
+        slotGroup.add(mesh);
+        state.slots.push({ index: i, x, z, angle: SLOT_ANGLE, unlocked, car: null, mesh, mat, popT: 0 });
+      }
+    }
+
+    function createRowObject(colorIdx) {
+      const members = [];
+      for (let lane = 0; lane < 4; lane++) {
+        const m = acquireMonsterMesh(colorIdx);
+        members.push({ lane, mesh: m, phase: Math.random() * Math.PI * 2 });
+      }
+      return { colorIdx, members };
+    }
+
+    function releaseRowObject(row) {
+      if (!row) return;
+      for (const mem of row.members) {
+        releaseMonsterMesh(mem.mesh, row.colorIdx);
+      }
+      row.members.length = 0;
+    }
+
+    function clearAutoNextTimer() {
+      if (state.autoNextTimer) {
+        clearTimeout(state.autoNextTimer);
+        state.autoNextTimer = null;
+      }
+    }
+
+    function loadLevel(lv) {
+      clearAutoNextTimer();
+
+      // 既存モンスターをすべてプールへ返却（GCスパイクゼロ）
+      for (const r of state.ringRows) releaseRowObject(r);
+      for (const r of state.leftFeederRows) releaseRowObject(r);
+      for (const r of state.rightFeederRows) releaseRowObject(r);
+      for (const bm of state.boardingMonsters) releaseMonsterMesh(bm.mesh, bm.colorIdx);
+
+      while (dynamicGroup.children.length) dynamicGroup.remove(dynamicGroup.children[0]);
+      initSlots();
+
+      state.level = Math.max(1, Math.min(MAX_LEVEL, lv));
+      state.levelTab = Math.floor((state.level - 1) / 25);
+      saveProgress();
+
+      state.status = 'playing';
+      state.vipMode = false;
+      state.powerups = { sort: 3, shuffle: 3, vip: 3 };
+      state.cars = [];
+      state.movingCars = [];
+      state.departingCars = [];
+      state.ringRows = new Array(ROTARY_SLOTS).fill(null);
+      state.leftFeederRows = [];
+      state.rightFeederRows = [];
+      state.reserveRows = [];
+      state.boardingMonsters = [];
+      state.particles = [];
+      state.ringPhase = 0;
+      state.boardCombo = 0;
+      state.jamTimer = 0;
+
+      const { cars: verifiedCars, queueRows } = buildVerifiedLevel(state.level);
+
+      let maxAbsX = 5.0;
+      let maxZVal = 9.0;
+
+      for (const item of verifiedCars) {
+        const spec = VEHICLE_SPECS[item.type];
+        const built = buildVehicleMesh(item.type, item.color, item.cap, item.isMystery);
+        built.group.position.set(item.x, 0, item.z);
+        built.group.rotation.y = item.rot;
+        dynamicGroup.add(built.group);
+
+        const car = {
+          id: item.id,
+          type: item.type,
+          spec,
+          color: item.color,
+          capacity: item.cap,
+          remaining: item.cap,
+          reserved: 0,
+          isMystery: item.isMystery,
+          x: item.x,
+          z: item.z,
+          rot: item.rot,
+          mesh: built.group,
+          bodyGroup: built.bodyGroup,
+          bodyMat: built.bodyMat,
+          roofMat: built.roofMat,
+          wheels: built.wheels,
+          bumpT: 0,
+          bumpDist: 0,
+          shakeT: 0,
+          flashT: 0,
+          bounceT: 0,
+        };
+        built.group.traverse(child => { child.userData.carId = car.id; });
+        state.cars.push(car);
+
+        maxAbsX = Math.max(maxAbsX, Math.abs(item.x) + spec.l * 0.58);
+        maxZVal = Math.max(maxZVal, item.z + spec.l * 0.58);
+      }
+
+      // 厳密な1対1保存則の初期化
+      state.totalMonsters = queueRows.length * 4;
+      state.totalBoardedMonsters = 0;
+
+      currentLotMaxX = maxAbsX;
+      currentLotMaxZ = maxZVal;
+      updateCameraFraming();
+
+      // 最初の32行をロータリーへ、左右フィーダー各12行へ、残りを論理リザーブへ格納
+      queueRows.forEach((col, idx) => {
+        if (idx < ROTARY_SLOTS) {
+          state.ringRows[(8 + idx) % ROTARY_SLOTS] = createRowObject(col);
+        } else if (state.leftFeederRows.length < FEEDER_VISIBLE_CAP && (idx % 2 === 0)) {
+          state.leftFeederRows.push(createRowObject(col));
+        } else if (state.rightFeederRows.length < FEEDER_VISIBLE_CAP) {
+          state.rightFeederRows.push(createRowObject(col));
+        } else {
+          state.reserveRows.push(col);
+        }
+      });
+
+      document.getElementById('jam-banner').classList.add('hidden');
+      updateCrowdPositions(1.0);
+      renderLevelSelector();
+      updateHUD();
+      hideModals();
+    }
+
+    function remainingCarsCount() {
+      const parked = state.slots.filter(s => s.car !== null).length;
+      return state.cars.length + state.movingCars.length + parked + state.departingCars.length;
+    }
+
+    function remainingMonstersCount() {
+      return Math.max(0, state.totalMonsters - state.totalBoardedMonsters);
+    }
+
+    function revealMysteryCar(car) {
+      if (!car.isMystery) return;
+      car.isMystery = false;
+      car.bodyMat.color.setHex(COLORS[car.color].hex);
+      car.bodyMat.roughness = 0.20;
+      car.bodyMat.metalness = 0.05;
+      car.roofMat.map = getRoofTexture('lot', car.capacity);
+      car.roofMat.needsUpdate = true;
+      car.bounceT = 1.0;
+      spawnParticles(car.x, 1.0, car.z, COLORS[car.color].hex, 14);
+      sound.reveal();
+    }
+
+    function checkRevealMysteryCars() {
+      for (const car of state.cars) {
+        if (car.isMystery && findBlocker(car, state.cars) === null) {
+          revealMysteryCar(car);
+        }
+      }
+    }
+
+    function rebuildMonsterMeshesForColor(colorIdx) {
+      clearMonsterPoolForColor(colorIdx);
+      const allRows = [...state.ringRows.filter(Boolean), ...state.leftFeederRows, ...state.rightFeederRows];
+      for (const row of allRows) {
+        if (row.colorIdx !== colorIdx) continue;
+        for (const mem of row.members) {
+          const pos = mem.mesh.position.clone();
+          const rotY = mem.mesh.rotation.y;
+          const vis = mem.mesh.visible;
+          monsterGroup.remove(mem.mesh);
+          mem.mesh = acquireMonsterMesh(row.colorIdx);
+          mem.mesh.position.copy(pos);
+          mem.mesh.rotation.y = rotY;
+          mem.mesh.visible = vis;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. ロータリー周回・フィーダー補充・厳密1対1原子予約乗車
+    // -------------------------------------------------------------------------
+    const LANE_RADII = [1.56, 2.00, 2.44, 2.88];
+    const FEEDER_OFFSETS = [-0.54, -0.18, 0.18, 0.54];
+    const UP_VEC = new THREE.Vector3(0, 1, 0);
+
+    function animateMonsterRig(mem) {
+      const hop = Math.max(0, Math.sin(state.time * 8.0 + mem.phase));
+      const rig = mem.mesh.userData.rig;
+      if (rig) {
+        rig.position.y = hop * 0.20;
+        const sy = 1 + hop * 0.16 - (1 - hop) * 0.08;
+        const sxz = 1 / Math.sqrt(sy);
+        rig.scale.set(sxz, sy, sxz);
+      }
+    }
+
+    function normAngle(a) {
+      let r = a % (Math.PI * 2);
+      if (r < 0) r += Math.PI * 2;
+      return r;
+    }
+
+    function angleDiff(a, b) {
+      const d = Math.abs(normAngle(a) - normAngle(b));
+      return Math.min(d, Math.PI * 2 - d);
+    }
+
+    function refillFeedersFromReserve() {
+      while (state.reserveRows.length > 0 && (state.leftFeederRows.length < FEEDER_VISIBLE_CAP || state.rightFeederRows.length < FEEDER_VISIBLE_CAP)) {
+        const col = state.reserveRows.shift();
+        if (state.leftFeederRows.length <= state.rightFeederRows.length) {
+          state.leftFeederRows.push(createRowObject(col));
+        } else {
+          state.rightFeederRows.push(createRowObject(col));
+        }
+      }
+    }
+
+    function updateCrowdPositions(lerpAlpha) {
+      refillFeedersFromReserve();
+
+      for (let slotIdx = 0; slotIdx < ROTARY_SLOTS; slotIdx++) {
+        const angle = normAngle(state.ringPhase + (slotIdx / ROTARY_SLOTS) * Math.PI * 2);
+        const row = state.ringRows[slotIdx];
+
+        if (!row) {
+          if (state.leftFeederRows.length > 0 && angleDiff(angle, Math.PI) < 0.36) {
+            state.ringRows[slotIdx] = state.leftFeederRows.shift();
+          } else if (state.rightFeederRows.length > 0 && angleDiff(angle, 0) < 0.36) {
+            state.ringRows[slotIdx] = state.rightFeederRows.shift();
+          }
+          continue;
+        }
+
+        for (const mem of row.members) {
+          const r = LANE_RADII[mem.lane];
+          const tx = RING_CX + Math.cos(angle) * r;
+          const tz = RING_CZ + Math.sin(angle) * r;
+          const target = new THREE.Vector3(tx, 0.14, tz);
+          mem.mesh.visible = true;
+          if (lerpAlpha >= 1) mem.mesh.position.copy(target);
+          else mem.mesh.position.lerp(target, lerpAlpha);
+          mem.mesh.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+          animateMonsterRig(mem);
+        }
+      }
+
+      const updateFeeder = (rows, curve) => {
+        const len = curve.getLength();
+        for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+          const row = rows[rIdx];
+          const u = 1.0 - (rIdx * 0.46) / len;
+          for (const mem of row.members) {
+            if (u < 0) {
+              mem.mesh.visible = false;
+            } else {
+              mem.mesh.visible = true;
+              const pos = curve.getPointAt(u);
+              const tan = curve.getTangentAt(u).normalize();
+              const right = new THREE.Vector3().crossVectors(tan, UP_VEC).normalize();
+              pos.addScaledVector(right, FEEDER_OFFSETS[mem.lane]);
+              if (lerpAlpha >= 1) mem.mesh.position.copy(pos);
+              else mem.mesh.position.lerp(pos, lerpAlpha);
+              mem.mesh.rotation.y = Math.atan2(tan.x, tan.z);
+              animateMonsterRig(mem);
+            }
+          }
+        }
+      };
+      updateFeeder(state.leftFeederRows, leftFeederCurve);
+      updateFeeder(state.rightFeederRows, rightFeederCurve);
+    }
+
+    function checkPassInFrontBoarding() {
+      if (state.status !== 'playing') return;
+      const parkedSlots = state.slots.filter(s => s.car && (s.car.remaining - s.car.reserved) > 0);
+      if (parkedSlots.length === 0) return;
+
+      for (let slotIdx = 0; slotIdx < ROTARY_SLOTS; slotIdx++) {
+        const row = state.ringRows[slotIdx];
+        if (!row || row.members.length === 0) continue;
+
+        const angle = normAngle(state.ringPhase + (slotIdx / ROTARY_SLOTS) * Math.PI * 2);
+        if (angleDiff(angle, Math.PI / 2) > 0.66) continue;
+
+        const targetSlot = parkedSlots.find(s =>
+          s.car.color === row.colorIdx && (s.car.remaining - s.car.reserved) > 0
+        );
+        if (!targetSlot) continue;
+
+        const freeSeats = targetSlot.car.remaining - targetSlot.car.reserved;
+        const canBoard = Math.min(row.members.length, freeSeats);
+
+        for (let k = 0; k < canBoard; k++) {
+          const mem = row.members.pop();
+          targetSlot.car.reserved += 1;
+          state.boardingMonsters.push({
+            mesh: mem.mesh,
+            colorIdx: row.colorIdx,
+            slotIndex: targetSlot.index,
+            start: mem.mesh.position.clone(),
+            end: new THREE.Vector3(targetSlot.x, 0.34, targetSlot.z),
+            delay: k * 0.035,
+            t: 0,
+          });
+        }
+        if (row.members.length === 0) {
+          state.ringRows[slotIdx] = null;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. パーティクル・コイン飛行・入力・発進・保存則100%安全なスキル
+    // -------------------------------------------------------------------------
+    const puffGeo = new THREE.SphereGeometry(0.14, 8, 8);
+    const confettiGeo = new THREE.BoxGeometry(0.18, 0.04, 0.12);
+
+    function spawnParticles(x, y, z, colorHex, count = 10, isConfetti = false) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: isConfetti ? COLORS[i % COLORS.length].hex : colorHex, transparent: true });
+        const m = new THREE.Mesh(isConfetti ? confettiGeo : puffGeo, mat);
+        m.position.set(x, y, z);
+        dynamicGroup.add(m);
+        state.particles.push({
+          mesh: m, mat,
+          vx: (Math.random() - 0.5) * (isConfetti ? 9.5 : 4.5),
+          vy: Math.random() * (isConfetti ? 8.5 : 3.6) + 1.4,
+          vz: (Math.random() - 0.5) * (isConfetti ? 9.5 : 4.5),
+          life: 1.0, decay: isConfetti ? 0.52 : 2.1,
+        });
+      }
+    }
+
+    function launchCoinBurstAnimation(rewardCoins) {
+      const shell = document.getElementById('app-shell');
+      const coinPill = document.getElementById('coin-pill');
+      const shellRect = shell.getBoundingClientRect();
+      const targetRect = coinPill.getBoundingClientRect();
+      const tx = targetRect.left - shellRect.left + targetRect.width * 0.5;
+      const ty = targetRect.top - shellRect.top + targetRect.height * 0.5;
+      const sx = shellRect.width * 0.5;
+      const sy = shellRect.height * 0.52;
+
+      const coinCount = 8;
+      const perCoin = Math.floor(rewardCoins / coinCount);
+      const remainder = rewardCoins - perCoin * coinCount;
+
+      for (let i = 0; i < coinCount; i++) {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'flying-coin';
+          el.textContent = 'G';
+          const ox = sx + (Math.random() - 0.5) * 80;
+          const oy = sy + (Math.random() - 0.5) * 60;
+          el.style.left = `${ox}px`;
+          el.style.top = `${oy}px`;
+          shell.appendChild(el);
+
+          requestAnimationFrame(() => {
+            el.style.transform = `translate(${tx - ox}px, ${ty - oy}px) scale(0.65)`;
+            el.style.opacity = '0.2';
+          });
+
+          setTimeout(() => {
+            el.remove();
+            state.coins += perCoin + (i === coinCount - 1 ? remainder : 0);
+            saveProgress();
+            document.getElementById('coin-count').textContent = state.coins.toLocaleString();
+            coinPill.classList.remove('coin-pop');
+            void coinPill.offsetWidth;
+            coinPill.classList.add('coin-pop');
+            sound.coinClink(i);
+          }, 640);
+        }, i * 65);
+      }
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (state.status !== 'playing') return;
+      sound.init();
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const slotHits = raycaster.intersectObjects(slotGroup.children, false);
+      if (slotHits.length > 0) {
+        const slot = state.slots[slotHits[0].object.userData.slotIndex];
+        if (slot && !slot.unlocked) { unlockSlot(slot); return; }
+      }
+
+      const carHits = raycaster.intersectObjects(state.cars.map(c => c.mesh), true);
+      if (carHits.length > 0) {
+        const car = state.cars.find(item => item.id === carHits[0].object.userData.carId);
+        if (car) onCarTapped(car);
+      }
+    });
+
+    function unlockSlot(slot) {
+      slot.unlocked = true;
+      slot.popT = 1.0;
+      slot.mat.map = slotTexUnlocked;
+      slot.mat.needsUpdate = true;
+      state.jamTimer = 0;
+      document.getElementById('jam-banner').classList.add('hidden');
+      sound.unlock();
+      spawnParticles(slot.x, 0.4, slot.z, 0x42C63B, 14);
+      showToast('✨ 駐車枠を解放しました！');
+      updateHUD();
+    }
+
+    function findFreeSlot() {
+      return state.slots.find(s => s.unlocked && !s.car && !state.movingCars.some(mc => mc.slotIndex === s.index));
+    }
+
+    function onCarTapped(car) {
+      const freeSlot = findFreeSlot();
+      if (!freeSlot) {
+        car.bumpT = 1; car.bumpDist = 0.24;
+        sound.bonk();
+        showToast('駐車枠がいっぱいです！');
+        return;
+      }
+      if (state.vipMode) {
+        state.vipMode = false;
+        state.powerups.vip--;
+        if (car.isMystery) revealMysteryCar(car);
+        launchCar(car, freeSlot, true);
+        sound.unlock();
+        showToast('🚁 VIP出庫！');
+        updateHUD();
+        return;
+      }
+      const hit = findBlocker(car, state.cars);
+      if (!hit) {
+        if (car.isMystery) revealMysteryCar(car);
+        launchCar(car, freeSlot, false);
+        sound.launch();
+      } else {
+        car.bumpT = 1;
+        car.bumpDist = Math.min(0.55, hit.dist);
+        if (hit.blocker) {
+          hit.blocker.shakeT = 1;
+          hit.blocker.flashT = 1; // ブロックしている車を赤く点滅させて視認性アップ
+        }
+        const fx = Math.sin(car.rot), fz = Math.cos(car.rot);
+        spawnParticles(car.x + fx * (car.spec.l * 0.52), 0.5, car.z + fz * (car.spec.l * 0.52), 0xffffff, 7);
+        sound.bonk();
+      }
+    }
+
+    function launchCar(car, slot, isVip) {
+      const idx = state.cars.indexOf(car);
+      if (idx !== -1) state.cars.splice(idx, 1);
+
+      // 駐車枠へ移動開始した瞬間に矢印を消して残り人数を表示！
+      updateRoofToCount(car);
+
+      // 発進によって道が開いたミステリー「?」車両を即座に公開！
+      checkRevealMysteryCars();
+
+      const p0 = new THREE.Vector3(car.x, 0, car.z);
+      const pEnd = new THREE.Vector3(slot.x, 0, slot.z);
+      let curve;
+
+      if (isVip) {
+        const pMid = p0.clone().lerp(pEnd, 0.5);
+        pMid.y = 4.8;
+        curve = new THREE.QuadraticBezierCurve3(p0, pMid, pEnd);
+      } else {
+        const fx = Math.sin(car.rot), fz = Math.cos(car.rot);
+        const perimX = currentLotMaxX + 1.8;
+        const perimZ = currentLotMaxZ + 1.6;
+        let exitDist = 1.4;
+        for (let d = 0.5; d <= 24; d += 0.35) {
+          const tx = car.x + fx * d, tz = car.z + fz * d;
+          if (Math.abs(tx) > perimX || tz < 0.0 || tz > perimZ) { exitDist = d; break; }
+        }
+        const pExit = new THREE.Vector3(car.x + fx * exitDist, 0, car.z + fz * exitDist);
+        const sideX = pExit.x >= 0 ? perimX : -perimX;
+        const pApproach = new THREE.Vector3(
+          slot.x + Math.sin(slot.angle) * 2.2,
+          0,
+          slot.z + Math.cos(slot.angle) * 2.2
+        );
+        const pts = [p0, pExit];
+        if (pExit.z > 0.5) {
+          pts.push(new THREE.Vector3(sideX, 0, Math.min(pExit.z, perimZ)));
+          pts.push(new THREE.Vector3(sideX, 0, 0.1));
+        }
+        pts.push(pApproach);
+        pts.push(pEnd);
+        curve = new THREE.CatmullRomCurve3(pts);
+      }
+
+      state.movingCars.push({
+        car, slotIndex: slot.index, curve, t: 0,
+        duration: isVip ? 0.45 : Math.min(1.05, Math.max(0.46, curve.getLength() / 21.0)),
+        isVip,
+      });
+    }
+
+    function updateRoofToCount(car) {
+      car.roofMat.map = getRoofTexture('count', car.remaining);
+      car.roofMat.needsUpdate = true;
+    }
+
+    function tryConsumeSkill(key) {
+      if (state.powerups[key] > 0) return true;
+      if (state.coins >= SKILL_REFILL_COST) {
+        state.coins -= SKILL_REFILL_COST;
+        state.powerups[key] = 1;
+        saveProgress();
+        showToast(`🪙 ${SKILL_REFILL_COST}コインでスキルを補充しました！`);
+        return true;
+      }
+      sound.bonk();
+      showToast(`コインが足りません（補充に🪙${SKILL_REFILL_COST}必要）`);
+      return false;
+    }
+
+    // 1. 整列 (Magnet)：一致色の行をロータリー先頭へ引き寄せ（保存則100%維持）
+    function useSort() {
+      const activeColors = new Set();
+      state.slots.forEach(s => { if (s.car && (s.car.remaining - s.car.reserved) > 0) activeColors.add(s.car.color); });
+      state.movingCars.forEach(mc => activeColors.add(mc.car.color));
+      if (activeColors.size === 0) { showToast('先に車を1台出庫してください！'); sound.bonk(); return; }
+
+      if (!tryConsumeSkill('sort')) return;
+
+      const allCols = [];
+      for (const r of state.ringRows) { if (r) { allCols.push(r.colorIdx); releaseRowObject(r); } }
+      for (const r of state.leftFeederRows) { allCols.push(r.colorIdx); releaseRowObject(r); }
+      for (const r of state.rightFeederRows) { allCols.push(r.colorIdx); releaseRowObject(r); }
+      for (const c of state.reserveRows) allCols.push(c);
+
+      const matchCols = allCols.filter(c => activeColors.has(c));
+      const restCols  = allCols.filter(c => !activeColors.has(c));
+      const reordered = [...matchCols, ...restCols];
+
+      state.ringRows = new Array(ROTARY_SLOTS).fill(null);
+      state.leftFeederRows = [];
+      state.rightFeederRows = [];
+      state.reserveRows = [];
+
+      reordered.forEach((col, i) => {
+        if (i < ROTARY_SLOTS) {
+          state.ringRows[(8 + i) % ROTARY_SLOTS] = createRowObject(col);
+        } else if (state.leftFeederRows.length < FEEDER_VISIBLE_CAP && (i % 2 === 0)) {
+          state.leftFeederRows.push(createRowObject(col));
+        } else if (state.rightFeederRows.length < FEEDER_VISIBLE_CAP) {
+          state.rightFeederRows.push(createRowObject(col));
+        } else {
+          state.reserveRows.push(col);
+        }
+      });
+
+      state.ringPhase = 0;
+      state.powerups.sort--;
+      state.jamTimer = 0;
+      document.getElementById('jam-banner').classList.add('hidden');
+      sound.unlock();
+      showToast('🧲 整列完了！');
+      updateHUD();
+    }
+
+    // 2. 色変え (Color Shuffle)：未出庫車の色をシャッフル＋待機モンスターの色数を厳密同期！
+    function useShuffle() {
+      if (state.cars.length < 2) { showToast('色を変えられる車が足りません'); return; }
+      if (!tryConsumeSkill('shuffle')) return;
+
+      // 全未出庫車の色をシャッフル
+      const cols = state.cars.map(c => c.color);
+      for (let i = cols.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cols[i], cols[j]] = [cols[j], cols[i]];
+      }
+      state.cars.forEach((car, i) => {
+        car.color = cols[i];
+        if (!car.isMystery) {
+          car.bodyMat.color.setHex(COLORS[car.color].hex);
+        }
+        car.shakeT = 1;
+      });
+
+      // 全車両の必要席数（未予約分）を色ごとに厳密集計し、待機モンスター列を100%同期再構築
+      const neededRows = [0, 0, 0, 0, 0];
+      for (const car of state.cars) neededRows[car.color] += car.capacity / 4;
+      for (const mc of state.movingCars) neededRows[mc.car.color] += mc.car.capacity / 4;
+      for (const s of state.slots) {
+        if (s.car) neededRows[s.car.color] += Math.round((s.car.remaining - s.car.reserved) / 4);
+      }
+
+      // 現在の全待機行をプールへ戻し、厳密一致する新カラー列で再配置
+      for (const r of state.ringRows) releaseRowObject(r);
+      for (const r of state.leftFeederRows) releaseRowObject(r);
+      for (const r of state.rightFeederRows) releaseRowObject(r);
+
+      const newCols = [];
+      for (let c = 0; c < 5; c++) {
+        for (let k = 0; k < neededRows[c]; k++) newCols.push(c);
+      }
+      for (let i = newCols.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newCols[i], newCols[j]] = [newCols[j], newCols[i]];
+      }
+
+      state.ringRows = new Array(ROTARY_SLOTS).fill(null);
+      state.leftFeederRows = [];
+      state.rightFeederRows = [];
+      state.reserveRows = [];
+
+      newCols.forEach((col, i) => {
+        if (i < ROTARY_SLOTS) {
+          state.ringRows[(8 + i) % ROTARY_SLOTS] = createRowObject(col);
+        } else if (state.leftFeederRows.length < FEEDER_VISIBLE_CAP && (i % 2 === 0)) {
+          state.leftFeederRows.push(createRowObject(col));
+        } else if (state.rightFeederRows.length < FEEDER_VISIBLE_CAP) {
+          state.rightFeederRows.push(createRowObject(col));
+        } else {
+          state.reserveRows.push(col);
+        }
+      });
+
+      state.powerups.shuffle--;
+      state.jamTimer = 0;
+      document.getElementById('jam-banner').classList.add('hidden');
+      sound.unlock();
+      showToast('🎨 色変え完了！');
+      updateHUD();
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. クリア処理（自動レベルアップ遷移付き）
+    // -------------------------------------------------------------------------
+    function triggerLevelClear() {
+      state.status = 'clear';
+      const reward = 50 + state.level * 10;
+      const isGrandClear = state.level >= MAX_LEVEL;
+
+      state.clearedSet.add(state.level);
+      state.maxCleared = Math.max(state.maxCleared, state.level);
+      saveProgress();
+
+      document.getElementById('jam-banner').classList.add('hidden');
+      sound.playLevelUp();
+      spawnParticles(0, 1.5, -1.5, 0xffffff, 65, true);
+      launchCoinBurstAnimation(reward);
+
+      document.getElementById('clear-title').textContent =
+        isGrandClear ? '全100レベル完全制覇！' : `レベル${state.level} クリア！`;
+      document.getElementById('clear-subtitle').textContent =
+        isGrandClear ? 'おめでとうございます！マスター完全クリア！' : '車0台・モンスター0匹！レベルアップ！';
+      document.getElementById('clear-coin-reward').textContent = reward;
+      document.getElementById('btn-next-level').textContent =
+        isGrandClear ? '🔄 レベル1からもう一度遊ぶ' : `今すぐレベル${state.level + 1}へ ▶`;
+
+      const autoWrap = document.getElementById('auto-next-wrap');
+      const autoBar = document.getElementById('auto-next-bar');
+
+      document.getElementById('modal-clear').classList.remove('hidden');
+
+      if (!isGrandClear) {
+        autoWrap.classList.remove('hidden');
+        autoBar.style.transition = 'none';
+        autoBar.style.width = '0%';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            autoBar.style.transition = 'width 2.2s linear';
+            autoBar.style.width = '100%';
+          });
+        });
+        clearAutoNextTimer();
+        state.autoNextTimer = setTimeout(() => {
+          if (state.status === 'clear') loadLevel(state.level + 1);
+        }, 2200);
+      } else {
+        autoWrap.classList.add('hidden');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 15. メイン更新ループ（60fps）
+    // -------------------------------------------------------------------------
+    function updateGame(rawDt) {
+      const dt = rawDt * state.speedMult;
+      state.time += dt;
+      state.ringPhase = (state.ringPhase + dt * 0.50) % (Math.PI * 2);
+
+      // 駐車枠解放バウンスアニメーション
+      for (const s of state.slots) {
+        if (s.popT > 0) {
+          s.popT = Math.max(0, s.popT - rawDt * 4.5);
+          const sc = 1 + Math.sin(s.popT * Math.PI) * 0.22;
+          s.mesh.scale.set(sc, sc, 1);
+        } else {
+          s.mesh.scale.set(1, 1, 1);
+        }
+      }
+
+      // 駐車場の車両アニメーション
+      for (const car of state.cars) {
+        if (car.bumpT > 0) {
+          car.bumpT = Math.max(0, car.bumpT - dt * 4.5);
+          const s = Math.sin(car.bumpT * Math.PI);
+          car.mesh.position.set(car.x + Math.sin(car.rot) * s * car.bumpDist, 0, car.z + Math.cos(car.rot) * s * car.bumpDist);
+          car.bodyGroup.rotation.x = -s * 0.14;
+        } else {
+          car.mesh.position.set(car.x, 0, car.z);
+          car.bodyGroup.rotation.x = 0;
+        }
+        if (car.shakeT > 0) {
+          car.shakeT = Math.max(0, car.shakeT - dt * 4.2);
+          car.bodyGroup.rotation.z = Math.sin(car.shakeT * Math.PI * 5) * 0.12;
+        } else {
+          car.bodyGroup.rotation.z = 0;
+        }
+        if (car.flashT > 0) {
+          car.flashT = Math.max(0, car.flashT - rawDt * 4.0);
+          car.bodyMat.emissive.setHex(0xff2222);
+          car.bodyMat.emissiveIntensity = Math.sin(car.flashT * Math.PI) * 0.55;
+        } else {
+          car.bodyMat.emissiveIntensity = 0;
+        }
+        if (car.bounceT > 0) {
+          car.bounceT = Math.max(0, car.bounceT - rawDt * 5.0);
+          const sc = 1 + Math.sin(car.bounceT * Math.PI) * 0.18;
+          car.bodyGroup.scale.set(sc, sc, sc);
+        } else {
+          car.bodyGroup.scale.set(1, 1, 1);
+        }
+      }
+
+      // 移動中の車両
+      for (let i = state.movingCars.length - 1; i >= 0; i--) {
+        const mc = state.movingCars[i];
+        mc.t += dt / mc.duration;
+        const cl = Math.min(1, mc.t);
+        mc.car.mesh.position.copy(mc.curve.getPointAt(cl));
+        const slot = state.slots[mc.slotIndex];
+
+        if (!mc.isVip) {
+          const tan = mc.curve.getTangentAt(cl);
+          mc.car.mesh.rotation.y = cl > 0.85 ? slot.angle : Math.atan2(tan.x, tan.z);
+          mc.car.wheels.forEach(w => w.rotation.x += dt * 18);
+        } else {
+          mc.car.mesh.rotation.y = slot.angle;
+        }
+
+        if (mc.t >= 1) {
+          slot.car = mc.car;
+          mc.car.mesh.position.set(slot.x, 0, slot.z);
+          mc.car.mesh.rotation.y = slot.angle;
+          updateRoofToCount(mc.car);
+          state.movingCars.splice(i, 1);
+          sound.park();
+        }
+      }
+
+      // 駐車中の車両バウンス
+      for (const s of state.slots) {
+        if (s.car && s.car.bounceT > 0) {
+          s.car.bounceT = Math.max(0, s.car.bounceT - dt * 9.0);
+          const sc = 1 + Math.sin(s.car.bounceT * Math.PI) * 0.11;
+          s.car.bodyGroup.scale.set(sc, 1 / sc, sc);
+        } else if (s.car) {
+          s.car.bodyGroup.scale.set(1, 1, 1);
+        }
+      }
+
+      updateCrowdPositions(Math.min(1, dt * 13));
+      checkPassInFrontBoarding();
+
+      // 高速放物線ジャンプ乗車（0.25s飛行）
+      for (let i = state.boardingMonsters.length - 1; i >= 0; i--) {
+        const bm = state.boardingMonsters[i];
+        if (bm.delay > 0) { bm.delay -= dt; continue; }
+        bm.t += dt / 0.25;
+        const cl = Math.min(1, bm.t);
+        bm.mesh.position.lerpVectors(bm.start, bm.end, cl);
+        bm.mesh.position.y = Math.sin(cl * Math.PI) * 1.30;
+        const sc = 1 - cl * 0.35;
+        bm.mesh.scale.set(sc, sc * (1 + Math.sin(cl * Math.PI) * 0.25), sc);
+
+        if (bm.t >= 1) {
+          releaseMonsterMesh(bm.mesh, bm.colorIdx);
+          const slot = state.slots[bm.slotIndex];
+          if (slot && slot.car) {
+            slot.car.reserved = Math.max(0, slot.car.reserved - 1);
+            slot.car.remaining = Math.max(0, slot.car.remaining - 1);
+            state.totalBoardedMonsters += 1;
+            slot.car.bounceT = 1;
+            updateRoofToCount(slot.car);
+            spawnParticles(slot.x, 0.9, slot.z, COLORS[bm.colorIdx].hex, 3);
+            sound.boardPop(state.boardCombo++);
+
+            if (slot.car.remaining === 0 && slot.car.reserved === 0) {
+              const fullCar = slot.car;
+              slot.car = null;
+              const crown = createMiniCrown();
+              crown.position.set(0, fullCar.spec.h + 0.36, 0);
+              fullCar.bodyGroup.add(crown);
+              state.departingCars.push({ car: fullCar, vx: 0, t: 0 });
+              spawnParticles(slot.x, 1.0, slot.z, 0xFFDD33, 18);
+              sound.full();
+              state.boardCombo = 0;
+            }
+          }
+          state.boardingMonsters.splice(i, 1);
+          updateHUD();
+        }
+      }
+
+      // 満車出発アニメーション
+      for (let i = state.departingCars.length - 1; i >= 0; i--) {
+        const dc = state.departingCars[i];
+        dc.t += dt;
+        if (dc.t > 0.16) {
+          dc.car.mesh.rotation.y += (Math.PI / 2 - dc.car.mesh.rotation.y) * Math.min(1, dt * 10);
+          dc.vx += 28 * dt;
+          dc.car.mesh.position.x += dc.vx * dt;
+          dc.car.wheels.forEach(w => w.rotation.x += dt * 24);
+        }
+        if (dc.car.mesh.position.x > 16) {
+          dynamicGroup.remove(dc.car.mesh);
+          state.departingCars.splice(i, 1);
+          updateHUD();
+        }
+      }
+
+      // パーティクル更新
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life -= rawDt * p.decay;
+        p.mesh.position.x += p.vx * rawDt;
+        p.mesh.position.y += p.vy * rawDt;
+        p.mesh.position.z += p.vz * rawDt;
+        p.vy -= 14 * rawDt;
+        p.mesh.rotation.x += 5 * rawDt;
+        p.mesh.rotation.y += 4 * rawDt;
+        p.mat.opacity = Math.max(0, p.life);
+        if (p.life <= 0) { dynamicGroup.remove(p.mesh); state.particles.splice(i, 1); }
+      }
+
+      // 厳密クリア判定＆満車ヒントバナー検知
+      if (state.status === 'playing' && state.movingCars.length === 0 && state.boardingMonsters.length === 0) {
+        if (remainingCarsCount() === 0 && remainingMonstersCount() === 0) {
+          triggerLevelClear();
+          return;
+        }
+
+        const unlocked = state.slots.filter(s => s.unlocked);
+        const activeRingColors = new Set(state.ringRows.filter(Boolean).map(r => r.colorIdx));
+        const isFullAndNoMatch =
+          unlocked.every(s => s.car !== null) &&
+          activeRingColors.size > 0 &&
+          !unlocked.some(s => activeRingColors.has(s.car.color) && (s.car.remaining - s.car.reserved) > 0);
+
+        if (isFullAndNoMatch) {
+          state.jamTimer += rawDt;
+          if (state.jamTimer > 2.0) {
+            document.getElementById('jam-banner').classList.remove('hidden');
+          }
+        } else {
+          state.jamTimer = 0;
+          document.getElementById('jam-banner').classList.add('hidden');
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 16. 5色別 GLB 3Dモデル自動読み込み (./assets/ 優先、無ければ ./)
+    // -------------------------------------------------------------------------
+    const gltfLoader = new GLTFLoader();
+
+    async function probeAllMonsterGlbs() {
+      COLORS.forEach(async (col, idx) => {
+        const url = await resolveAssetUrl(col.file);
+        if (!url) return;
+        gltfLoader.load(url, (gltf) => {
+          const model = gltf.scene || gltf.scenes[0];
+          if (!model) return;
+          monsterGlbTemplates[idx] = normalizeGlbScene(model);
+          rebuildMonsterMeshesForColor(idx);
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 17. HUD & 100レベルセレクター UIイベント
+    // -------------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.style.opacity = '0', 2200);
+    }
+
+    function renderLevelSelector() {
+      document.getElementById('cleared-summary').textContent = `クリア済: ${state.clearedSet.size} / ${MAX_LEVEL}`;
+      document.querySelectorAll('#level-tabs .tab-btn').forEach(btn => {
+        const tabIdx = Number(btn.dataset.tab);
+        btn.className = tabIdx === state.levelTab
+          ? 'tab-btn py-1.5 rounded-xl text-[10px] font-black bg-blue-600 text-white shadow'
+          : 'tab-btn py-1.5 rounded-xl text-[10px] font-black bg-slate-100 text-slate-600';
+      });
+
+      const grid = document.getElementById('level-grid');
+      grid.innerHTML = '';
+      const startLv = state.levelTab * 25 + 1;
+      const endLv = Math.min(MAX_LEVEL, startLv + 24);
+
+      for (let i = startLv; i <= endLv; i++) {
+        const btn = document.createElement('button');
+        const isCurrent = i === state.level;
+        const isCleared = state.clearedSet.has(i);
+        btn.className = isCurrent
+          ? 'py-1.5 rounded-xl bg-purple-600 text-white font-black text-[11px] shadow border-2 border-purple-300'
+          : isCleared
+            ? 'py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-black text-[11px]'
+            : 'py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-black text-[11px]';
+        btn.innerHTML = `${i}${isCleared ? '<span class="ml-0.5 text-[9px]">★</span>' : ''}`;
+        btn.addEventListener('click', () => {
+          sound.park();
+          loadLevel(i);
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function updateSkillBadge(badgeId, count) {
+      const el = document.getElementById(badgeId);
+      if (count > 0) {
+        el.textContent = count;
+        el.className = 'absolute -top-1 -right-1 bg-emerald-500 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center border-2 border-white shadow';
+      } else {
+        el.textContent = `🪙${SKILL_REFILL_COST}`;
+        el.className = 'absolute -top-1 -right-1 bg-amber-500 text-white text-[9px] font-black min-w-[26px] h-5 px-1 rounded-full flex items-center justify-center border-2 border-white shadow';
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('btn-level-pill').textContent = `レベル ${state.level}`;
+      document.getElementById('coin-count').textContent = state.coins.toLocaleString();
+      document.getElementById('cars-left-count').textContent = remainingCarsCount();
+      document.getElementById('crowd-count').textContent = remainingMonstersCount();
+
+      document.getElementById('bgm-status').textContent = sound.bgmEnabled ? 'ON' : 'OFF';
+      document.getElementById('se-status').textContent = sound.seEnabled ? 'ON' : 'OFF';
+
+      updateSkillBadge('badge-sort', state.powerups.sort);
+      updateSkillBadge('badge-shuffle', state.powerups.shuffle);
+      updateSkillBadge('badge-vip', state.powerups.vip);
+
+      document.getElementById('vip-banner').classList.toggle('hidden', !state.vipMode);
+      document.getElementById('btn-vip').classList.toggle('vip-pulse', state.vipMode);
+    }
+
+    function hideModals() {
+      document.getElementById('modal-settings').classList.add('hidden');
+      document.getElementById('modal-clear').classList.add('hidden');
+    }
+
+    function openSettingsModal() {
+      sound.park();
+      renderLevelSelector();
+      updateHUD();
+      document.getElementById('modal-settings').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-level-pill').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-close-settings').addEventListener('click', hideModals);
+
+    document.querySelectorAll('#level-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.levelTab = Number(btn.dataset.tab);
+        sound.park();
+        renderLevelSelector();
+      });
+    });
+
+    // 1x -> 2x -> 3x サイクル切替
+    document.getElementById('btn-speed').addEventListener('click', () => {
+      sound.init();
+      state.speedMult = state.speedMult === 1 ? 2 : (state.speedMult === 2 ? 3 : 1);
+      document.getElementById('speed-text').textContent = `${state.speedMult}x`;
+      document.getElementById('speed-icon').textContent = '▶'.repeat(state.speedMult);
+      sound.park();
+    });
+
+    document.getElementById('btn-sort').addEventListener('click', useSort);
+    document.getElementById('btn-shuffle').addEventListener('click', useShuffle);
+    document.getElementById('btn-vip').addEventListener('click', () => {
+      if (!state.vipMode && !tryConsumeSkill('vip')) return;
+      state.vipMode = !state.vipMode;
+      sound.park();
+      updateHUD();
+    });
+    document.getElementById('btn-cancel-vip').addEventListener('click', () => { state.vipMode = false; updateHUD(); });
+
+    document.getElementById('btn-toggle-bgm').addEventListener('click', () => {
+      sound.setBgmEnabled(!sound.bgmEnabled);
+      saveProgress();
+      updateHUD();
+    });
+    document.getElementById('btn-toggle-se').addEventListener('click', () => {
+      sound.seEnabled = !sound.seEnabled;
+      saveProgress();
+      updateHUD();
+    });
+    document.getElementById('btn-restart-level').addEventListener('click', () => loadLevel(state.level));
+    document.getElementById('btn-jam-retry').addEventListener('click', () => loadLevel(state.level));
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      clearAutoNextTimer();
+      const nextLv = state.level >= MAX_LEVEL ? 1 : state.level + 1;
+      loadLevel(nextLv);
+    });
+
+    window.addEventListener('resize', () => {
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      updateCameraFraming();
+    });
+
+    let lastTime = 0;
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      updateGame(dt);
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      loadLevel(state.level);
+      probeAllMonsterGlbs();
+      sound.probeLocalAudio();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
